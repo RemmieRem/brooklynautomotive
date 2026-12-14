@@ -13,7 +13,7 @@ const fotoLijst = document.getElementById("huidige-fotos");
 const annuleerKnop = document.getElementById("annuleren");
 const kentekenMelding = document.getElementById("kenteken-melding");
 
-const STATUSSEN = { beschikbaar: "Beschikbaar", gereserveerd: "Gereserveerd", verkocht: "Verkocht" };
+const STATUSSEN = { concept: "Concept", beschikbaar: "Beschikbaar", gereserveerd: "Gereserveerd", verkocht: "Verkocht", gearchiveerd: "Gearchiveerd" };
 // Deel van de foto-URL waarachter het pad in de opslag staat.
 const BUCKET_URL = "/storage/v1/object/public/autofotos/";
 

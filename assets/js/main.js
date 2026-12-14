@@ -96,6 +96,8 @@ async function laadAutos() {
   const vraag = new URLSearchParams({
     select: "*,fotos(src,alt,credit,volgorde)",
     "fotos.order": "volgorde,id",
+    // Concept en gearchiveerd nooit tonen; de database (RLS) geeft ze bezoekers ook niet.
+    status: "in.(beschikbaar,gereserveerd,verkocht)",
     or: `(status.neq.verkocht,verkocht_op.is.null,verkocht_op.gte.${datum})`,
   });
   const antwoord = await fetch(`${SUPABASE_URL}/rest/v1/autos?${vraag}`, {
