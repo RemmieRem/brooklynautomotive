@@ -10,7 +10,7 @@
 - `index.html`, `occasions.html`, `auto.html` – de pagina's
 - `assets/js/main.js` – menu, openingstijden, auto's, reviews, filter, carousels
 - `assets/css/style.css` – opmaak; kleuren staan bovenaan als variabelen
-- `data/autos.json`, `data/reviews.json` – demogegevens
+- Het aanbod komt uit Supabase; `data/autos.json` is alleen nog voorbeelddata voor de controle, `data/reviews.json` demoreviews
 - `README.md` – velden van een auto en de nog in te vullen placeholders
 
 ## Ontwerp

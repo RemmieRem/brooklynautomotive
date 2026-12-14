@@ -6,15 +6,15 @@ Demo-website voor Brooklyn Automotive (garage en occasions in Breukelen). Gewone
 
 Dubbelklik op **`start-demo.bat`**. De site opent dan op <http://localhost:8080>. Stoppen doe je door het zwarte venster te sluiten.
 
-> De occasions en reviews worden uit JSON-bestanden geladen. Daarvoor is een (lokale) webserver nodig. Als je `index.html` direct opent door erop te dubbelklikken, verschijnt er een melding in plaats van de auto's. Online, bijvoorbeeld via GitHub Pages of Netlify, werkt alles zonder extra stappen.
+> De occasions komen uit Supabase (internet nodig), de reviews uit een JSON-bestand. Daarvoor is een (lokale) webserver nodig. Als je `index.html` direct opent door erop te dubbelklikken, verschijnt er een melding in plaats van de auto's. Online, bijvoorbeeld via GitHub Pages of Netlify, werkt alles zonder extra stappen.
 
 ## Structuur
 
 ```
 index.html            Home: hero, diensten, uitgelichte occasions, over ons, reviews, contact
 occasions.html        Volledig aanbod met filter op merk en prijs (+ sorteren)
-auto.html             Detailpagina per auto (auto.html?id=vw-golf-2021), gevuld vanuit autos.json
-data/autos.json       Het occasion-aanbod (hier later het beheerportaal aan koppelen)
+auto.html             Detailpagina per auto (auto.html?id=...)
+data/autos.json       Voorbeeldauto's voor de automatische controle (de site leest het aanbod uit Supabase)
 data/reviews.json     Reviews en totaalscore (VOORBEELDEN)
 assets/css/style.css  Alle opmaak (kleuren staan bovenaan als variabelen)
 assets/js/main.js     Menu, openingstijden, laden van auto's/reviews, filter, carousel
@@ -42,9 +42,9 @@ Verder:
 - **Demo-balk**: de gele balk bovenaan elke pagina (`demo-balk`) verwijderen bij livegang.
 - **Privacyverklaring / Algemene voorwaarden**: de links in de footer wijzen nog naar `#`.
 
-## Auto's beheren (`data/autos.json`)
+## Auto's (database)
 
-Elke auto is één object in de lijst `autos`:
+De site leest het aanbod uit Supabase: tabel `autos`, met de foto's in tabel `fotos`. `data/autos.json` wordt alleen nog door `tools/controle.mjs` gebruikt. Velden:
 
 | Veld             | Voorbeeld                         | Toelichting                                       |
 |------------------|-----------------------------------|---------------------------------------------------|
@@ -59,6 +59,7 @@ Elke auto is één object in de lijst `autos`:
 | `status`         | `"beschikbaar"`                   | `beschikbaar`, `gereserveerd` of `verkocht`       |
 | `uitgelicht`     | `true`                            | Maximaal 3 uitgelichte auto's verschijnen op de homepage |
 | `toegevoegd`     | `"2026-10-20"`                    | Voor sorteren op "Nieuwste aanbod"                |
+| `verkocht_op`    | `"2026-12-01"`                    | Verkoopdatum; meer dan 14 dagen later verdwijnt de auto van de site. Zonder datum blijft hij staan |
 | `fotos`          | `[{ "src": "...", "alt": "..." }]` | Eerste foto = hoofdfoto; `credit` is optioneel   |
 | `beschrijving`   | `"Nette Volkswagen Golf…"`        | Tekst op de detailpagina                          |
 | `opties`         | `["Navigatie", "Trekhaak"]`       | Lijst "Uitrusting" op de detailpagina             |
@@ -72,7 +73,7 @@ Een auto met status `verkocht` krijgt een rood "VERKOCHT"-lint op de kaart en op
 Elke kaart linkt naar `auto.html?id=<id>`. Daar staan grote foto's, de beschrijving, de uitrusting, een specificatietabel en contactknoppen. De WhatsApp-knop opent een vooraf ingevuld bericht over die auto.
 
 Voorbereid voor de RDW-koppeling:
-- In `autos.json` heeft elke auto een (nu leeg) veld `kenteken`.
+- In de tabel `autos` heeft elke auto een veld `kenteken`.
 - In `assets/js/main.js` staat `toonRdwGegevens(auto)` als uitbreidingspunt, met de link naar de open data van de RDW (`opendata.rdw.nl`, gratis en zonder sleutel). Op de pagina is het blok `#rdw-gegevens` er al; het blijft verborgen tot het gevuld wordt.
 - Extra regels in de specificatietabel voeg je toe in de lijst `SPECIFICATIES` in `main.js`.
 

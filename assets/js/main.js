@@ -1,7 +1,7 @@
 /* ==========================================================================
    Brooklyn Automotive – scripts
    - iconen, mobiel menu, openingstijden
-   - occasions laden uit data/autos.json (uitgelicht op home, volledig met filter op occasions.html)
+   - occasions laden uit Supabase (uitgelicht op home, volledig met filter op occasions.html)
    - reviews laden uit data/reviews.json en tonen in een carousel
    ========================================================================== */
 
@@ -18,7 +18,6 @@ const OPENINGSTIJDEN = [
   { dag: "Zondag", open: null, dicht: null },
 ];
 
-const DATA_AUTOS = "data/autos.json";
 const DATA_REVIEWS = "data/reviews.json";
 
 // Contactgegevens voor links die het script zelf maakt (bellen/WhatsApp vanaf de detailpagina).
@@ -87,6 +86,28 @@ const getal = new Intl.NumberFormat("nl-NL");
 function esc(waarde) {
   return String(waarde ?? "").replace(/[&<>"']/g, (t) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[t]);
 }
+
+// Aanbod uit Supabase. Een auto die langer dan 2 weken verkocht is, wordt niet meer opgehaald.
+// Zonder verkoopdatum (verkocht_op) blijft een verkochte auto zichtbaar.
+async function laadAutos() {
+  const grens = new Date();
+  grens.setDate(grens.getDate() - 14);
+  const datum = [grens.getFullYear(), grens.getMonth() + 1, grens.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  const vraag = new URLSearchParams({
+    select: "*,fotos(src,alt,credit,volgorde)",
+    "fotos.order": "volgorde,id",
+    or: `(status.neq.verkocht,verkocht_op.is.null,verkocht_op.gte.${datum})`,
+  });
+  const antwoord = await fetch(`${SUPABASE_URL}/rest/v1/autos?${vraag}`, {
+    headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
+    cache: "no-store",
+  });
+  if (!antwoord.ok) throw new Error(`Aanbod: HTTP ${antwoord.status}`);
+  return antwoord.json();
+}
+
+const GEEN_AANBOD = `<div class="lijst-leeg"><p><strong>Op dit moment staan er geen occasions online.</strong></p>
+  <p>Zoekt u een auto? Neem gerust contact met ons op; we kijken graag met u mee.</p></div>`;
 
 async function laadJson(pad) {
   const antwoord = await fetch(pad, { cache: "no-cache" });
@@ -341,14 +362,20 @@ async function initUitgelicht() {
   if (!container) return;
   container.innerHTML = skeletKaarten(3);
   try {
-    const { autos } = await laadJson(DATA_AUTOS);
+    const autos = await laadAutos();
     const beschikbaar = autos.filter((a) => a.status !== "verkocht").sort(nieuwsteEerst);
     const uitgelicht = beschikbaar.filter((a) => a.uitgelicht);
     const selectie = (uitgelicht.length ? uitgelicht : beschikbaar).slice(0, 3);
-    toonAutos(container, selectie);
-    document.querySelectorAll("[data-aantal-autos]").forEach((el) => (el.textContent = beschikbaar.length));
+    if (selectie.length) {
+      toonAutos(container, selectie);
+      document.querySelectorAll("[data-aantal-autos]").forEach((el) => (el.textContent = beschikbaar.length));
+    } else {
+      container.innerHTML = GEEN_AANBOD;
+      document.querySelector("[data-aantal-autos]")?.closest(".sectie-voet").remove();
+    }
   } catch (fout) {
     container.innerHTML = `<p class="lijst-fout">${foutmelding(fout)}</p>`;
+    document.querySelector("[data-aantal-autos]")?.closest(".sectie-voet").remove();
   }
 }
 
@@ -365,10 +392,17 @@ async function initOccasions() {
   container.innerHTML = skeletKaarten(6);
   let autos;
   try {
-    ({ autos } = await laadJson(DATA_AUTOS));
+    autos = await laadAutos();
   } catch (fout) {
     container.innerHTML = `<p class="lijst-fout">${foutmelding(fout)}</p>`;
+    aantalEl.textContent = "–";
+    [merkSelect, prijsSelect, sorteerSelect].forEach((s) => (s.disabled = true));
+    return;
+  }
+  if (!autos.length) {
+    container.innerHTML = GEEN_AANBOD;
     aantalEl.textContent = "0";
+    [merkSelect, prijsSelect, sorteerSelect].forEach((s) => (s.disabled = true));
     return;
   }
 
@@ -523,7 +557,7 @@ function detailHtml(auto) {
     </div>`;
 }
 
-// Uitbreidingspunt voor de RDW-koppeling. Vul in autos.json het veld 'kenteken' en haal hier de
+// Uitbreidingspunt voor de RDW-koppeling. Vul in de database het veld 'kenteken' en haal hier de
 // gegevens op uit de open data van de RDW, bijv.:
 //   https://opendata.rdw.nl/resource/m9d7-ebf2.json?kenteken=AB123C   (hoofdletters, zonder streepjes)
 // en toon ze in #rdw-gegevens. Zolang er geen kenteken is, blijft het blok verborgen.
@@ -538,7 +572,7 @@ async function initDetail() {
 
   let autos;
   try {
-    ({ autos } = await laadJson(DATA_AUTOS));
+    autos = await laadAutos();
   } catch (fout) {
     container.innerHTML = `<p class="lijst-fout">${foutmelding(fout)}</p>`;
     return;

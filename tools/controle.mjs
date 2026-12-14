@@ -31,11 +31,19 @@ if (!browser) {
   process.exit(2);
 }
 
-// Alle pagina's; de detailpagina krijgt de eerste auto mee, anders is hij leeg.
+// Het aanbod komt uit Supabase. De controle beantwoordt die vraag zelf met de voorbeeldauto's uit
+// data/autos.json (en een keer met niets), zodat de uitslag niet afhangt van wat er in de database staat.
 const { autos } = JSON.parse(await readFile(join(MAP, "data/autos.json"), "utf8"));
+const AANBOD = { "index.html": "[data-uitgelicht]", "occasions.html": "#occasions-lijst", "auto.html": "#auto-detail" };
+
+// Alle pagina's; de pagina's met auto's ook met een leeg aanbod.
 const paginas = (await readdir(MAP))
   .filter((naam) => naam.endsWith(".html"))
-  .map((naam) => (naam === "auto.html" ? `${naam}?id=${encodeURIComponent(autos[0].id)}` : naam));
+  .flatMap((naam) => {
+    const adres = naam === "auto.html" ? `${naam}?id=${encodeURIComponent(autos[0].id)}` : naam;
+    const vol = { naam, adres, aanbod: autos };
+    return naam in AANBOD ? [vol, { naam, adres, aanbod: [] }] : [vol];
+  });
 
 const server = createServer(async (vraag, antwoord) => {
   try {
@@ -75,13 +83,25 @@ const openVragen = new Map();
 let nummer = 0;
 let fouten = [];
 let geladen = () => {};
+let aanbod = [];
 socket.onmessage = ({ data }) => {
-  const { id, result, error, method, params } = JSON.parse(data);
+  const { id, result, error, method, params, sessionId } = JSON.parse(data);
   if (id) {
     const { klaar, fout } = openVragen.get(id);
     openVragen.delete(id);
     if (error) fout(new Error(error.message));
     else klaar(result);
+  } else if (method === "Fetch.requestPaused") {
+    stuur("Fetch.fulfillRequest", {
+      requestId: params.requestId,
+      responseCode: 200,
+      responseHeaders: [
+        { name: "Content-Type", value: "application/json" },
+        { name: "Access-Control-Allow-Origin", value: "*" },
+        { name: "Access-Control-Allow-Headers", value: "apikey" },
+      ],
+      body: Buffer.from(JSON.stringify(aanbod)).toString("base64"),
+    }, sessionId).catch((fout) => fouten.push(`nepaanbod: ${fout.message}`));
   } else if (method === "Page.loadEventFired") {
     geladen();
   } else if (method === "Runtime.exceptionThrown") {
@@ -101,18 +121,22 @@ const stuur = (method, params = {}, sessionId) => new Promise((klaar, fout) => {
 let mislukt = 0;
 try {
   for (const pagina of paginas) {
+    const omschrijving = `${pagina.adres}${pagina.aanbod.length ? "" : " zonder auto's"}`;
+    aanbod = pagina.aanbod;
     for (const breedte of BREEDTES) {
       // Per controle een nieuw tabblad, zodat meldingen niet doorlekken naar de volgende.
       const { targetId } = await stuur("Target.createTarget", { url: "about:blank" });
       const { sessionId } = await stuur("Target.attachToTarget", { targetId, flatten: true });
       const tab = (method, params) => stuur(method, params, sessionId);
       for (const deel of ["Page", "Runtime", "Log"]) await tab(`${deel}.enable`);
+      await tab("Fetch.enable", { patterns: [{ urlPattern: "*/rest/v1/autos*" }] });
       await tab("Emulation.setDeviceMetricsOverride", { width: breedte, height: 800, deviceScaleFactor: 1, mobile: false });
 
       fouten = [];
       const laden = new Promise((klaar) => (geladen = klaar));
-      await tab("Page.navigate", { url: basis + pagina });
-      await Promise.race([laden, wacht(15000, null, { ref: false }).then(() => fouten.push("pagina laadt niet binnen 15 s"))]);
+      await tab("Page.navigate", { url: basis + pagina.adres });
+      const opTijd = await Promise.race([laden.then(() => true), wacht(15000, false, { ref: false })]);
+      if (!opTijd) fouten.push("pagina laadt niet binnen 15 s");
       await wacht(1000); // tijd voor het script om auto's en reviews te tonen
 
       // style.css knipt te brede inhoud af (overflow-x: clip); even uitzetten, anders valt het nooit op.
@@ -122,9 +146,17 @@ try {
         returnByValue: true,
       });
       if (result.value > 0) fouten.push(`horizontaal scrollen: ${result.value} px te breed`);
+      if (pagina.naam in AANBOD) {
+        const verwacht = `${AANBOD[pagina.naam]} ${pagina.aanbod.length ? ":is(.auto-kaart.klikbaar, .detail-grid)" : ".lijst-leeg"}`;
+        const { result: gevonden } = await tab("Runtime.evaluate", {
+          expression: `Boolean(document.querySelector(${JSON.stringify(verwacht)}))`,
+          returnByValue: true,
+        });
+        if (!gevonden.value) fouten.push(pagina.aanbod.length ? "de auto's worden niet getoond" : "geen melding bij leeg aanbod");
+      }
       await stuur("Target.closeTarget", { targetId });
 
-      console.log(`${fouten.length ? "FOUT" : "goed"}  ${pagina} op ${breedte} px`);
+      console.log(`${fouten.length ? "FOUT" : "goed"}  ${omschrijving} op ${breedte} px`);
       for (const fout of fouten) console.log(`      ${fout}`);
       if (fouten.length) mislukt++;
     }
