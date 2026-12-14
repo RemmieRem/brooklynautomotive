@@ -20,3 +20,8 @@
 - Voertuig: `https://opendata.rdw.nl/resource/m9d7-ebf2.json?kenteken=<KENTEKEN>` (hoofdletters, zonder streepjes).
 - Brandstof staat in een aparte dataset: `https://opendata.rdw.nl/resource/8ys7-d773.json?kenteken=<KENTEKEN>`.
 - Kilometerstand en transmissie levert de RDW niet; die vult de eigenaar zelf in.
+
+## Supabase
+- URL en publishable key staan in `assets/js/config.js`. De inlog van de testgebruiker staat in `.env` (zie `.env.example`).
+- Nieuwe tabellen zijn niet vanzelf bereikbaar via de Data API: geef in hetzelfde script per rol een expliciete `GRANT`, zet RLS aan en schrijf de policies.
+- Databasewijzigingen als migratie in `supabase/migrations/`, toepassen met `npx supabase db push`.

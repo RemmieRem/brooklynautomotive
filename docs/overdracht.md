@@ -2,6 +2,7 @@
 
 ## Stand
 - Demosite met home, occasions en detailpagina, donker thema. Nog geen beheerportaal in de repo.
+- Supabase-project is aangemaakt; instellingen staan in `assets/js/config.js`.
 
 ## Open werk
 - De stories staan als issues in de repo en op projectbord RemmieRem/5.

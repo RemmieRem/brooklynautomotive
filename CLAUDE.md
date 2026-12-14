@@ -4,7 +4,7 @@
 Website met beheerportaal voor garagebedrijf Brooklyn Automotive in Breukelen. Gewone HTML, CSS en JavaScript, zonder build-stap. Gepland: Supabase (database, foto's, inlog) en RDW Open Data. Taal van de site en van commits: Nederlands. Mobiel eerst.
 
 ## Vaste regels
-- De repo is openbaar: nooit sleutels, wachtwoorden of klantgegevens in Git. De Supabase `anon`-sleutel is bedoeld voor in de browser; de `service_role`-sleutel komt nergens in de repo.
+- De repo is openbaar: nooit sleutels, wachtwoorden of klantgegevens in Git. De Supabase publishable key is bedoeld voor in de browser (`assets/js/config.js`); de secret key komt nergens in de repo.
 - Alleen foto's waarvoor toestemming is.
 - Geen beheerfunctie die echt iets wijzigt zonder inlog en toegangsregels (RLS).
 - `noindex` en het demolabel blijven staan tot de livegang.
