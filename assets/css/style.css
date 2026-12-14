@@ -521,6 +521,17 @@ body.menu-open { overflow: hidden; }
 .spec-tabel tr:last-child th, .spec-tabel tr:last-child td { border-bottom: 0; }
 .detail-meer { margin-top: 72px; }
 
+/* ---------- Beheerpagina ---------- */
+.beheer { max-width: 460px; }
+.beheer label { display: block; font-weight: 600; margin-bottom: 6px; }
+.beheer input {
+  width: 100%; min-height: 50px; margin-bottom: 18px; padding: 10px 14px; border: 1px solid var(--lijn-sterk); border-radius: 8px;
+  background: var(--kaart-2); font: inherit; color: var(--tekst);
+}
+.beheer strong { overflow-wrap: anywhere; }
+.beheer-melding { color: var(--rood-tekst); font-weight: 600; }
+.beheer-melding:empty { display: none; }
+
 /* ---------- Mobiele actiebalk ---------- */
 .actiebalk { display: none; }
 
