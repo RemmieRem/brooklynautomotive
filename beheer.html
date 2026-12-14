@@ -69,9 +69,8 @@
             <p>Status <strong id="statusbalk-naam"></strong></p>
             <button class="btn btn-klein btn-donker" type="button" id="status-wijzigen">Wijzigen</button>
           </div>
-          <ul class="beheer-fotos" id="huidige-fotos" aria-label="Huidige foto's" hidden></ul>
-          <label for="fotos" id="fotos-label">Foto's (de eerste is de hoofdfoto)</label>
-          <input id="fotos" name="fotos" type="file" accept="image/*" multiple>
+          <p class="fotos-kop" id="fotos-label">Foto's</p>
+          <ul class="foto-rij" id="foto-rij" aria-labelledby="fotos-label"></ul>
           <div class="veld-paar">
             <div>
               <label for="kenteken">Kenteken</label>
@@ -147,6 +146,19 @@
             <button class="btn btn-rood" type="submit" id="opslaan" disabled>Opslaan</button>
             <button class="btn btn-donker" type="submit" id="concept" hidden disabled>Opslaan als concept</button>
           </div>
+          <!-- Fotoscherm (#.../fotos): vervangt de rest van het formulier. Wijzigingen gaan pas in bij Opslaan. -->
+          <div id="fotoscherm">
+            <div class="advertentie-kop">
+              <button class="kop-knop" type="button" id="fotos-terug" aria-label="Terug naar de advertentie">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"></path></svg>
+              </button>
+              <h2>Alle foto's</h2>
+            </div>
+            <ul class="foto-raster" id="foto-raster" aria-label="Foto's; ingedrukt houden en slepen om te verplaatsen"></ul>
+            <p id="foto-melding" role="status"></p>
+            <label for="fotos">Foto's toevoegen</label>
+            <input id="fotos" type="file" accept="image/*" multiple>
+          </div>
         </fieldset>
       </form>
 
@@ -192,6 +204,7 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js" integrity="sha384-HZZ/fukV+9G8gwTNjN7zQDG0Sp7MsZy5DDN6VfY3Be7V9dvQpEpR2jF2HlyFUUjU" crossorigin="anonymous"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/beheer.js"></script>
 </body>

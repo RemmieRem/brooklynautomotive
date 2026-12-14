@@ -6,7 +6,7 @@ Alles doe je op de beheerpagina (`beheer.html`). Log eerst in. Je ziet dan het *
 
 Tik eerst op de rode **+** naast **Aanbod**.
 
-1. Kies bij **Foto's (de eerste is de hoofdfoto)** de foto's van de auto. Je kunt er meerdere tegelijk kiezen. De eerste foto is de hoofdfoto.
+1. Tik op de tegel **Alle foto's** en kies bij **Foto's toevoegen** de foto's van de auto. Je kunt er meerdere tegelijk kiezen, maximaal 30 per auto. De eerste foto is de hoofdfoto. Houd een foto ingedrukt en sleep om de volgorde te veranderen. Met het pijltje ga je terug naar de advertentie.
 2. Vul het **Kenteken** in en verlaat het veld. Merk, model, bouwjaar en brandstof worden dan vanzelf ingevuld met gegevens van de RDW. Controleer ze en pas ze aan als dat nodig is. Staat het kenteken er niet bij, of is de RDW niet bereikbaar, vul de gegevens dan zelf in.
 3. Vul de overige velden in: **Merk**, **Model**, **Bouwjaar** (vier cijfers), **Brandstof**, **Kilometerstand** en **Prijs in euro's** (alleen cijfers, zonder punten), en bij **Transmissie** kies je *Handgeschakeld* of *Automaat*. Schrijf de **Advertentietekst**.
 4. Tik op **Auto opslaan**. Daarna staat er: "[merk] [model] staat op de site." Met de link **Bekijk op de site** zie je hoe de auto eruitziet.
@@ -15,7 +15,7 @@ Tik eerst op de rode **+** naast **Aanbod**.
 
 1. Zoek de auto onder **Aanbod** en tik op de kaart. Het formulier krijgt de titel "[merk] [model] aanpassen".
 2. Pas de gegevens aan. Er verschijnen extra velden: **Status**, **Uitgelicht op de homepage**, **Uitvoering**, **Carrosserie**, **Kleur**, **Vermogen in pk**, **Aantal deuren** en **Uitrusting** (één per regel).
-3. Foto's: kies bij **Foto's toevoegen** nieuwe foto's. Bij de bestaande foto's zet je met **Als hoofdfoto** een foto vooraan, of haal je hem weg met **Foto weg**. Een auto heeft minstens één foto nodig.
+3. Foto's: tik op de tegel **Alle foto's**. Daar voeg je foto's toe, versleep je ze (ingedrukt houden; de eerste is de hoofdfoto) of haal je er een weg met het kruisje. Een auto op de website heeft minstens één foto nodig.
 4. Tik op **Auto opslaan**. Wil je niets opslaan, tik dan op **Annuleren** of op de terugknop van je telefoon. Een auto verwijderen doe je onderaan met **Auto verwijderen**.
 
 Nieuwe foto's en weggehaalde foto's komen pas op de site als je op **Auto opslaan** tikt.

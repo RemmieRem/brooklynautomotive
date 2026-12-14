@@ -12,7 +12,9 @@ const opslagMelding = document.getElementById("opslag-melding");
 const aanbod = document.getElementById("aanbod");
 const aanbodMelding = document.getElementById("aanbod-melding");
 const aanbodLijst = document.getElementById("aanbod-lijst");
-const fotoLijst = document.getElementById("huidige-fotos");
+const fotoRij = document.getElementById("foto-rij");
+const fotoRaster = document.getElementById("foto-raster");
+const fotoMelding = document.getElementById("foto-melding");
 const annuleerKnop = document.getElementById("annuleren");
 const verwijderKnop = document.getElementById("verwijderen");
 const kentekenMelding = document.getElementById("kenteken-melding");
@@ -44,7 +46,9 @@ const getal = new Intl.NumberFormat("nl-NL");
 
 let autos = [];
 let bewerkt = null; // de auto die wordt aangepast; null = nieuwe auto
-let gekozenFotos = []; // huidige foto's van die auto, in de gewenste volgorde
+// Alle foto's in het formulier, in de gewenste volgorde: opgeslagen foto's van de auto,
+// en nieuwe met een `bestand` dat nog geüpload moet worden.
+let gekozenFotos = [];
 let uitRdw = {}; // wat het laatste kenteken heeft ingevuld
 let ingelogd = false;
 let vanAanbod = false; // de huidige weergave is vanuit het aanbod geopend
@@ -57,6 +61,7 @@ let naWeggooien; // wat er na "Weggooien" gebeurt
 // Langste zijde en JPEG-kwaliteit van een foto na verkleinen.
 const FOTO_MAX = 1600;
 const FOTO_KWALITEIT = 0.82;
+const MAX_FOTOS = 30; // per auto
 
 // RDW schrijft alles in hoofdletters. Woorden met cijfers en korte modelnamen (UP, KA) blijven zo.
 const hoofdletters = (tekst, vanaf) => tekst.replace(/[\p{L}\d]+/gu, (woord) =>
@@ -119,7 +124,7 @@ async function vulIn() {
 // Alles wat Opslaan zou wegschrijven. De status hoort daar niet bij: die gaat direct.
 const stand = () => JSON.stringify([
   [...autoFormulier.elements].filter((v) => v.name)
-    .map((v) => (v.type === "checkbox" ? v.checked : v.type === "file" ? v.files.length : v.value)),
+    .map((v) => (v.type === "checkbox" ? v.checked : v.value)),
   gekozenFotos.map((foto) => foto.id),
 ]);
 const gewijzigd = () => !autoFormulier.hidden && stand() !== schoneStand;
@@ -131,7 +136,7 @@ function werkOpslaanBij() {
   const waarde = (naam) => autoFormulier.elements[naam].value;
   const mist = bewerkt ? [] : ontbreekt({
     ...Object.fromEntries(VERPLICHT.map((naam) => [naam, waarde(naam)])),
-    fotos: [...autoFormulier.fotos.files],
+    fotos: gekozenFotos,
   });
   opslaanKnop.disabled = bewerkt ? stand() === schoneStand : mist.length > 0;
   conceptKnop.disabled = !waarde("kenteken").trim();
@@ -188,6 +193,9 @@ function wisHash() {
 
 function toonWeergave() {
   if (!ingelogd) return;
+  // Na verversen op het fotoscherm is de selectie weg: dan de advertentie zelf.
+  if (location.hash.endsWith("/fotos")) history.replaceState(null, "", location.hash.slice(0, -"/fotos".length));
+  zetFotoscherm(false);
   const auto = autos.find((a) => location.hash === `#auto=${encodeURIComponent(a.id)}`) ?? null;
   const opFormulier = location.hash === "#nieuw" || Boolean(auto);
   if (location.hash && !opFormulier) wisHash(); // onbekende of verwijderde auto
@@ -297,17 +305,19 @@ async function voegToe(db, velden, bestanden) {
   return id;
 }
 
-// Nieuwe foto's komen achter de huidige. Weggehaalde foto's verdwijnen pas als laatste,
+// `gekozen` zijn de foto's in de nieuwe volgorde. Weggehaalde foto's verdwijnen pas als laatste,
 // zodat de auto bij een fout halverwege niet zonder foto's komt te staan.
-async function werkBij(db, auto, velden, houden, bestanden) {
+async function werkBij(db, auto, velden, gekozen) {
   const titel = naamVan(velden);
   // Zelfgemaakte fotobeschrijvingen volgen de naam en volgorde; andere blijven staan.
   const oudeAlt = `${naamVan(auto)}, foto `;
   const alt = (foto, i) => (!foto.alt || foto.alt.startsWith(oudeAlt) ? `${titel}, foto ${i + 1}` : foto.alt);
   const paden = [];
   let deels = false;
+  // Nieuwe foto's met hun plek in de volgorde.
+  const nieuw = [...gekozen.entries()].filter(([, foto]) => foto.bestand);
   try {
-    const urls = await upload(db, auto.id, bestanden, paden);
+    const urls = await upload(db, auto.id, nieuw.map(([, foto]) => foto.bestand), paden);
     opslagMelding.textContent = "Auto opslaan…";
     // single(): geeft een fout als de auto intussen ergens anders is verwijderd.
     let { error } = await db.from("autos").update(velden).eq("id", auto.id).select("id").single();
@@ -315,16 +325,17 @@ async function werkBij(db, auto, velden, houden, bestanden) {
     deels = true;
     if (urls.length) {
       ({ error } = await db.from("fotos").insert(urls.map((src, i) => (
-        { auto_id: auto.id, src, alt: `${titel}, foto ${houden.length + i + 1}`, volgorde: houden.length + i }
+        { auto_id: auto.id, src, alt: `${titel}, foto ${nieuw[i][0] + 1}`, volgorde: nieuw[i][0] }
       ))));
       if (error) throw error;
       paden.length = 0; // nu in gebruik: niet meer opruimen
     }
-    for (const [i, foto] of houden.entries()) {
+    for (const [i, foto] of gekozen.entries()) {
+      if (foto.bestand) continue;
       ({ error } = await db.from("fotos").update({ volgorde: i, alt: alt(foto, i) }).eq("id", foto.id));
       if (error) throw error;
     }
-    const weg = auto.fotos.filter((f) => !houden.includes(f));
+    const weg = auto.fotos.filter((f) => !gekozen.includes(f));
     if (weg.length) {
       ({ error } = await db.from("fotos").delete().in("id", weg.map((f) => f.id)));
       if (error) throw error;
@@ -368,24 +379,47 @@ function knop(tekst, actie) {
   return maak("button", { type: "button", className: "btn btn-klein btn-donker", textContent: tekst, onclick: actie });
 }
 
-// Huidige foto's in het formulier. Wijzigingen gaan pas in bij Opslaan.
+// De rij op de advertentie en het raster op het fotoscherm. Wijzigingen gaan pas in bij Opslaan.
 function toonFotos() {
-  fotoLijst.hidden = !gekozenFotos.length;
-  fotoLijst.replaceChildren(...gekozenFotos.map((foto, i) => {
-    const hoofd = knop("Als hoofdfoto", () => {
-      gekozenFotos = [foto, ...gekozenFotos.filter((f) => f !== foto)];
-      toonFotos();
-    });
-    const weg = knop("Foto weg", () => {
-      gekozenFotos = gekozenFotos.filter((f) => f !== foto);
-      toonFotos();
-    });
-    return maak("li", {},
-      maak("img", { src: foto.src, alt: foto.alt || `Foto ${i + 1}` }),
-      i ? hoofd : maak("strong", { textContent: "Hoofdfoto" }),
-      weg);
-  }));
+  const plaatje = (foto, i) => maak("img", { src: foto.src, alt: foto.alt || `Foto ${i + 1}`, draggable: false });
+  const extra = gekozenFotos.length - 3;
+  const tegel = maak("button", { type: "button", className: "foto-tegel", onclick: () => { location.hash = `${openHash}/fotos`; } },
+    ...(extra > 0 ? [maak("strong", { textContent: `+${extra}` })] : []), "Alle foto's");
+  fotoRij.replaceChildren(
+    ...gekozenFotos.slice(0, 3).map((foto, i) => maak("li", {}, plaatje(foto, i))),
+    maak("li", {}, tegel));
+  fotoRaster.replaceChildren(...gekozenFotos.map((foto, i) => maak("li", {},
+    plaatje(foto, i),
+    ...(i ? [] : [maak("span", { className: "foto-hoofd", textContent: "Hoofdfoto" })]),
+    maak("button", { type: "button", className: "foto-kruis", ariaLabel: `Foto ${i + 1} verwijderen`, onclick: () => verwijderFoto(foto) }, "×"))));
   werkOpslaanBij();
+}
+
+function verwijderFoto(foto) {
+  if (!window.confirm("Weet je zeker dat je deze foto wil verwijderen?")) return;
+  if (foto.bestand) URL.revokeObjectURL(foto.src);
+  gekozenFotos = gekozenFotos.filter((f) => f !== foto);
+  fotoMelding.textContent = "";
+  toonFotos();
+}
+
+// Nieuwe foto's komen achteraan; wat boven het maximum komt, wordt niet toegevoegd.
+function voegFotosToe(bestanden) {
+  const passen = bestanden.slice(0, Math.max(0, MAX_FOTOS - gekozenFotos.length));
+  const teveel = bestanden.length - passen.length;
+  gekozenFotos.push(...passen.map((bestand) =>
+    ({ id: crypto.randomUUID(), bestand, src: URL.createObjectURL(bestand), alt: bestand.name })));
+  fotoMelding.textContent = teveel
+    ? `Maximaal ${MAX_FOTOS} foto's per auto. ${teveel} ${teveel === 1 ? "foto is" : "foto's zijn"} niet toegevoegd.`
+    : "";
+  toonFotos();
+}
+
+function zetFotoscherm(open) {
+  if (autoFormulier.classList.contains("toont-fotos") === open) return;
+  autoFormulier.classList.toggle("toont-fotos", open);
+  fotoMelding.textContent = "";
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 // Zet het formulier op het aanpassen van een auto, of met null terug op toevoegen.
@@ -396,13 +430,14 @@ function bewerk(auto) {
   kentekenMelding.textContent = "";
   const titel = auto ? naamVan(auto) : "Auto toevoegen";
   document.getElementById("formulier-titel").textContent = titel;
-  document.getElementById("fotos-label").textContent = auto ? "Foto's toevoegen" : "Foto's (de eerste is de hoofdfoto)";
   opslaanKnop.textContent = auto ? "Opslaan" : "Publiceren";
   conceptKnop.hidden = Boolean(auto);
   autoFormulier.classList.toggle("is-nieuw", !auto);
   zetAdvertentieMenu(false);
   toonStatus();
+  for (const foto of gekozenFotos) if (foto.bestand) URL.revokeObjectURL(foto.src);
   gekozenFotos = auto ? [...auto.fotos] : [];
+  fotoMelding.textContent = "";
   toonFotos();
   for (const [naam, waarde] of Object.entries(auto ?? {})) {
     const veld = autoFormulier.elements[naam];
@@ -633,6 +668,31 @@ async function start() {
     e.preventDefault();
     e.returnValue = "";
   });
+  // Op id: het veld heeft geen `name`, zodat stand() en FormData het overslaan.
+  autoFormulier.fotos.addEventListener("change", (e) => {
+    voegFotosToe([...e.target.files]);
+    e.target.value = ""; // hetzelfde bestand kan daarna opnieuw gekozen worden
+  });
+  document.getElementById("fotos-terug").addEventListener("click", () => history.back());
+  // Slepen: met aanraking pas na ingedrukt houden, zodat gewoon vegen scrollt. Ook vanaf het
+  // kruisje: dat beslaat op een smalle telefoon bijna het midden van de foto.
+  if (window.Sortable) {
+    Sortable.create(fotoRaster, {
+      delay: 300,
+      delayOnTouchOnly: true,
+      touchStartThreshold: 5,
+      animation: 150,
+      forceFallback: true, // zelfde gedrag op alle telefoons, met meescrollen
+      fallbackTolerance: 5,
+      scrollSensitivity: 90, // bovenaan ligt de vaste kop
+      scrollSpeed: 14,
+      forceAutoScrollFallback: true,
+      onEnd: ({ oldIndex, newIndex }) => {
+        gekozenFotos.splice(newIndex, 0, ...gekozenFotos.splice(oldIndex, 1));
+        toonFotos();
+      },
+    });
+  }
   autoFormulier.addEventListener("input", werkOpslaanBij);
   autoFormulier.addEventListener("change", werkOpslaanBij);
 
@@ -658,9 +718,14 @@ async function start() {
   });
 
   window.addEventListener("hashchange", () => {
+    // Heen en weer tussen advertentie en fotoscherm: niets opnieuw laden.
+    const advertentie = location.hash.replace(/\/fotos$/, "");
+    if (!autoFormulier.hidden && advertentie === openHash) {
+      zetFotoscherm(location.hash !== openHash);
+    }
     // Terugknop of veeg terug met wijzigingen: eerst weer vooruit, dan vragen.
     if (!autoFormulier.hidden && !formulierBezig()) {
-      if (location.hash === openHash) {
+      if (advertentie === openHash) {
         if (teruggehouden && !wegBlad.open) vraagWeg(verwerp);
         teruggehouden = false;
         return;
@@ -746,8 +811,7 @@ async function start() {
       opslagMelding.textContent = "Vul kenteken, merk, model, bouwjaar, kilometerstand, transmissie en prijs in.";
       return;
     }
-    const bestanden = [...autoFormulier.fotos.files];
-    if (publiek && !gekozenFotos.length && !bestanden.length) {
+    if (publiek && !gekozenFotos.length) {
       opslagMelding.textContent = "Een auto heeft minstens één foto nodig.";
       return;
     }
@@ -764,8 +828,8 @@ async function start() {
     bezig(true);
     try {
       let id = auto?.id;
-      if (auto) await werkBij(db, auto, velden, gekozenFotos, bestanden);
-      else id = await voegToe(db, velden, bestanden);
+      if (auto) await werkBij(db, auto, velden, gekozenFotos);
+      else id = await voegToe(db, velden, gekozenFotos.map((foto) => foto.bestand));
       await laadAanbod(db);
       opslagMelding.textContent = "";
       legVast();

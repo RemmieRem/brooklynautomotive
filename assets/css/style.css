@@ -544,7 +544,7 @@ body.menu-open { overflow: hidden; }
 .beheer .beheer-vink { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 18px; }
 .beheer .beheer-vink input { width: 22px; min-height: 22px; margin: 0; flex: none; }
 .beheer form + section { margin-top: 20px; }
-.beheer-lijst, .beheer-fotos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.beheer-lijst { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .beheer-kop { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .beheer-kop h2 { margin: 0; }
 .beheer-plus {
@@ -606,10 +606,23 @@ body.menu-open { overflow: hidden; }
 .toast[hidden], .toast [hidden] { display: none; }
 .toast p { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .toast .btn { flex: none; min-height: 44px; }
-.beheer-fotos { grid-auto-flow: column; grid-auto-columns: 46%; margin-bottom: 18px; overflow-x: auto; }
-.beheer-fotos li { display: grid; gap: 6px; align-content: start; text-align: center; min-width: 0; }
-.beheer-fotos img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 8px; }
-.beheer-fotos strong { min-height: 42px; display: grid; place-items: center; }
+/* Foto's: op de advertentie een rij van drie plus een tegel, op het fotoscherm een raster van drie breed. */
+.fotos-kop { margin: 0 0 6px; font-weight: 600; }
+.foto-rij, .foto-raster { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 8px; }
+.foto-rij { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.foto-raster { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:is(.foto-rij, .foto-raster) li { position: relative; min-width: 0; aspect-ratio: 1; }
+:is(.foto-rij, .foto-raster) img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; pointer-events: none; }
+.foto-raster li { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.foto-tegel { display: grid; place-content: center; width: 100%; height: 100%; padding: 4px; border: 1px solid var(--lijn-sterk); border-radius: 8px; background: var(--kaart-2); color: var(--tekst); font: inherit; font-size: .8rem; line-height: 1.25; cursor: pointer; }
+.foto-tegel strong { font-size: 1.15rem; }
+.foto-kruis { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0 0 3px; border: 0; border-radius: 0 8px 0 8px; background: rgba(0, 0, 0, .65); color: #fff; font-size: 1.7rem; line-height: 1; cursor: pointer; }
+.foto-hoofd { position: absolute; left: 4px; bottom: 4px; padding: 0 6px; border-radius: 4px; background: var(--rood); color: #fff; font-size: .7rem; font-weight: 600; }
+#foto-melding { color: var(--oranje); font-weight: 600; }
+#foto-melding:empty { display: none; }
+#auto-formulier.toont-fotos fieldset > :not(#fotoscherm), #auto-formulier:not(.toont-fotos) #fotoscherm { display: none; }
+/* Meescrollen tijdens slepen werkt niet met vloeiend scrollen. */
+html:has(#auto-formulier.toont-fotos) { scroll-behavior: auto; }
 #aanbod-melding:empty { display: none; }
 #opslag-melding { grid-column: 1 / -1; margin: 0; color: var(--tekst); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 #opslag-melding:empty { display: none; }
@@ -635,13 +648,14 @@ body.menu-open { overflow: hidden; }
 .opslagbalk .btn:disabled { background: var(--kaart-2); color: var(--tekst-dim); box-shadow: none; transform: none; cursor: default; }
 body:has(#auto-formulier:not([hidden])) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 /* Nieuwe advertentie: drie knoppen, met erboven wat er nog ontbreekt. */
-.beheer label.ontbreekt::after { content: " (nog nodig)"; color: var(--oranje); }
+.beheer .ontbreekt::after { content: " (nog nodig)"; color: var(--oranje); }
 #publiceer-mist { grid-column: 1 / -1; order: -2; margin: 0; color: var(--oranje); font-size: .85rem; line-height: 1.35; }
 .opslagbalk [hidden] { display: none; }
 .is-nieuw #opslag-melding { order: -3; }
 .is-nieuw #opslaan { grid-column: 1 / -1; order: -1; }
 .is-nieuw .opslagbalk .btn { min-height: 46px; padding-block: 6px; font-size: .9rem; line-height: 1.2; }
 #auto-formulier.is-nieuw { margin-bottom: 140px; }
+#auto-formulier.toont-fotos { margin-bottom: 0; }
 .beheer .is-nieuw :is(input, select, textarea) { scroll-margin-bottom: 230px; }
 .weg-knoppen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .weg-knoppen .btn { min-width: 0; padding-inline: 10px; }
