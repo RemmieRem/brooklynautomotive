@@ -3,7 +3,10 @@
 
 const melding = document.getElementById("melding");
 const formulier = document.getElementById("inlog-formulier");
-const beheer = document.getElementById("beheer");
+const gebruikersMenu = document.getElementById("gebruikersmenu");
+const gebruikerKnop = document.getElementById("gebruiker-knop");
+const gebruikerPaneel = document.getElementById("gebruiker-paneel");
+const uitlogKnop = document.getElementById("uitloggen");
 const autoFormulier = document.getElementById("auto-formulier");
 const opslagMelding = document.getElementById("opslag-melding");
 const aanbod = document.getElementById("aanbod");
@@ -92,11 +95,17 @@ function meld(tekst) {
   melding.textContent = tekst;
 }
 
+function zetMenu(open) {
+  gebruikerPaneel.hidden = !open;
+  gebruikerKnop.setAttribute("aria-expanded", String(open));
+}
+
 // Zonder gebruiker het inlogformulier, met gebruiker het beheer.
 function toon(gebruiker) {
   ingelogd = Boolean(gebruiker);
   formulier.hidden = ingelogd;
-  beheer.hidden = aanbod.hidden = !ingelogd;
+  gebruikersMenu.hidden = aanbod.hidden = !ingelogd;
+  zetMenu(false);
   autoFormulier.hidden = true;
   if (!gebruiker) {
     bewerk(null);
@@ -120,7 +129,7 @@ function toonWeergave() {
   const opFormulier = location.hash === "#nieuw" || Boolean(auto);
   if (location.hash && !opFormulier) wisHash(); // onbekende of verwijderde auto
   autoFormulier.hidden = !opFormulier;
-  aanbod.hidden = beheer.hidden = opFormulier;
+  aanbod.hidden = opFormulier;
   if (!opFormulier) return;
   opslagMelding.textContent = aanbodMelding.textContent = "";
   bewerk(auto);
@@ -391,6 +400,7 @@ function toonAanbod() {
 function bezig(ja) {
   autoFormulier.querySelector("fieldset").disabled = ja;
   aanbod.inert = ja;
+  uitlogKnop.disabled = ja; // uitloggen halverwege zou een halve auto achterlaten
 }
 
 async function start() {
@@ -526,7 +536,17 @@ async function start() {
     bezig(false);
   });
 
-  document.getElementById("uitloggen").addEventListener("click", async () => {
+  gebruikerKnop.addEventListener("click", () => zetMenu(gebruikerPaneel.hidden));
+  // pointerdown: iOS geeft een klik op een leeg stuk pagina niet door aan het document.
+  document.addEventListener("pointerdown", (e) => {
+    if (!gebruikersMenu.contains(e.target)) zetMenu(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") zetMenu(false);
+  });
+
+  uitlogKnop.addEventListener("click", async () => {
+    zetMenu(false);
     meld("");
     // 'local': alleen dit apparaat uitloggen.
     const { error } = await db.auth.signOut({ scope: "local" });

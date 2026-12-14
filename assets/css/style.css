@@ -533,9 +533,17 @@ body.menu-open { overflow: hidden; }
 }
 .beheer textarea { resize: vertical; }
 .beheer strong { overflow-wrap: anywhere; }
+.gebruikersmenu { position: relative; }
+.gebruiker-knop { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--lijn-sterk); border-radius: 50%; background: var(--kaart-2); color: var(--tekst); cursor: pointer; }
+.gebruiker-knop .icon { width: 24px; height: 24px; }
+.gebruiker-paneel {
+  position: absolute; top: calc(100% + 8px); right: 0; width: min(280px, calc(100vw - 2 * var(--gutter))); padding: 16px;
+  border: 1px solid var(--lijn-sterk); border-radius: var(--radius); background: var(--kaart); box-shadow: var(--schaduw);
+}
+.gebruiker-paneel p { margin: 0 0 12px; overflow-wrap: anywhere; }
 .beheer .beheer-vink { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 18px; }
 .beheer .beheer-vink input { width: 22px; min-height: 22px; margin: 0; flex: none; }
-.beheer form + section, .beheer > section + section { margin-top: 20px; }
+.beheer form + section { margin-top: 20px; }
 .beheer #annuleren, .beheer #verwijderen { margin-top: 10px; }
 .beheer-lijst, .beheer-fotos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .beheer-kop { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }

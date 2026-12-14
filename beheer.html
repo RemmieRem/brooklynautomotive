@@ -22,6 +22,16 @@
       <a class="logo" href="index.html" aria-label="Brooklyn Automotive – naar de website">
         <img src="assets/img/logo-licht.png" alt="Brooklyn Automotive" width="1310" height="346">
       </a>
+      <!-- Alleen zichtbaar na inloggen. Wat ingelogd mag, bepalen de toegangsregels (RLS) in de database. -->
+      <div class="gebruikersmenu" id="gebruikersmenu" hidden>
+        <button class="gebruiker-knop" type="button" id="gebruiker-knop" aria-label="Gebruikersmenu" aria-expanded="false" aria-controls="gebruiker-paneel">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
+        </button>
+        <div class="gebruiker-paneel" id="gebruiker-paneel" hidden>
+          <p id="gebruiker"></p>
+          <button class="btn btn-donker btn-blok" type="button" id="uitloggen">Uitloggen</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -102,12 +112,6 @@
         </div>
         <p id="aanbod-melding" role="status"></p>
         <div id="aanbod-lijst"></div>
-      </section>
-
-      <!-- Alleen zichtbaar na inloggen. Wat hier mag, bepalen de toegangsregels (RLS) in de database. -->
-      <section class="detail-blok" id="beheer" hidden>
-        <p>Ingelogd als <strong id="gebruiker"></strong></p>
-        <button class="btn btn-donker btn-blok" type="button" id="uitloggen">Uitloggen</button>
       </section>
     </div>
   </main>
