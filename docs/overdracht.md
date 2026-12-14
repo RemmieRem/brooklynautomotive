@@ -1,23 +1,14 @@
-# Overdracht (stand 14 december 2026, na de eerste release)
+# Overdracht (stand 14 december 2026, na release beheerportaal ronde 2)
 
 ## Stand
-- Gebouwd: #1, #2, #4 t/m #10 en #12. Site, beheer (`beheer.html`) en database werken; handleiding in `docs/handleiding.md`.
-- De database is leeg, dus de site toont nu geen auto's. `data/autos.json` wordt alleen nog door de controle gebruikt.
+- Gebouwd: #1, #2, #4 t/m #10 en #12 t/m #20. Alleen #3 en #11 staan open.
+- Beheer (`beheer.html`): aanbod als startscherm, concept en archief, status direct wijzigen, publiceren, foto's slepen. Handleiding in `docs/handleiding.md`.
 - Controle: `node tools/controle.mjs`.
 - GitHub Pages publiceert `main` direct op https://remmierem.github.io/brooklynautomotive/ (met `noindex`).
 
 ## Open werk
-Beheerportaal ronde 2, in deze volgorde:
-- #13 Concept en gearchiveerd in de database (`model:opus`)
-- #14 Aanbod als startscherm (`model:sonnet`)
-- #15 Gebruikersmenu (`model:sonnet`)
-- #16 Status direct wijzigen vanuit het aanbod (`model:sonnet`)
-- #17 Advertentiepagina aanpassen (`model:sonnet`)
-- #18 Advertentie maken, met concept (`model:sonnet`)
-- #19 Foto's slepen en verwijderen (`model:sonnet`)
-- #20 Handleiding bijwerken (`model:haiku`)
-
-Daarna: #3 Echte gegevens invullen (wacht op de eigenaar) en #11 Livegang.
+- #3 Echte gegevens invullen (`model:haiku`): wacht op de eigenaar.
+- #11 Livegang (`model:sonnet`): na #3.
 
 ## Besluiten
 - Hosting komt later (waarschijnlijk Netlify, domein brooklynautomotive.nl).
@@ -27,9 +18,9 @@ Daarna: #3 Echte gegevens invullen (wacht op de eigenaar) en #11 Livegang.
 - Status wijzigt altijd direct (lijst en advertentiepagina); alle andere wijzigingen pas bij Opslaan.
 
 ## Nog te doen door de gebruiker
-- Op de telefoon testen: inloggen, proefauto toevoegen (ook met kenteken), aanpassen, verkocht melden, verwijderen.
+- Ronde 2 op de telefoon testen, vooral foto's slepen, terugvegen en de knoppenbalk met open toetsenbord.
 - Bij de eigenaar de echte gegevens en foto's opvragen.
 - Op het bord onder Workflows "Auto-add to project" en "Item closed" aanzetten.
 
 ## Volgende stap
-Bouw de stories van ronde 2, te beginnen met #13.
+Verwerk de testfeedback van de telefoon. Daarna #3 zodra de gegevens binnen zijn.
