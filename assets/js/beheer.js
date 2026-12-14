@@ -16,8 +16,19 @@ const fotoLijst = document.getElementById("huidige-fotos");
 const annuleerKnop = document.getElementById("annuleren");
 const verwijderKnop = document.getElementById("verwijderen");
 const kentekenMelding = document.getElementById("kenteken-melding");
+const statusBlad = document.getElementById("status-blad");
+const toast = document.getElementById("toast");
+const toastTekst = document.getElementById("toast-tekst");
+const toastKnop = document.getElementById("toast-knop");
 
 const STATUSSEN = { concept: "Concept", beschikbaar: "Beschikbaar", gereserveerd: "Gereserveerd", verkocht: "Verkocht", gearchiveerd: "Gearchiveerd" };
+// Keuzes in het onderblad. "Publiek" betekent dat bezoekers de auto zien.
+const STATUSKEUZES = [
+  { status: "beschikbaar", naam: "Beschikbaar", uitleg: "Te koop op de website.", publiek: true },
+  { status: "gereserveerd", naam: "Gereserveerd", uitleg: "Blijft op de website, met het label Gereserveerd.", publiek: true },
+  { status: "verkocht", naam: "Verkocht", uitleg: "Blijft nog 2 weken op de website als verkocht, daarna in het archief.", publiek: true },
+  { status: "gearchiveerd", naam: "Archiveren", uitleg: "Gaat direct van de website. De gegevens blijven bewaard." },
+];
 // Deel van de foto-URL waarachter het pad in de opslag staat.
 const BUCKET_URL = "/storage/v1/object/public/autofotos/";
 const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
@@ -108,6 +119,8 @@ function toon(gebruiker) {
   zetMenu(false);
   autoFormulier.hidden = true;
   if (!gebruiker) {
+    statusBlad.close();
+    verbergToast();
     bewerk(null);
     autos = [];
     aanbodLijst.replaceChildren();
@@ -372,7 +385,11 @@ function kaart(auto) {
   if (auto.kenteken) regel(auto.kenteken, "kentekenplaat");
   if (auto.prijs != null) regel(euro.format(auto.prijs));
   if (auto.kilometerstand != null) regel(`${getal.format(auto.kilometerstand)} km`);
-  regel(STATUSSEN[auto.status], `status-label status-${auto.status}`);
+  // Het statuslabel is een eigen knop naast de link: een knop in een link mag niet.
+  const statusKnop = maak("button", { type: "button", className: "status-knop",
+    ariaLabel: `Status van ${naamVan(auto)}: ${STATUSSEN[auto.status]}. Wijzigen` },
+  maak("span", { className: `status-label status-${auto.status}`, textContent: STATUSSEN[auto.status] }));
+  statusKnop.dataset.id = auto.id;
   return maak("li", {}, maak("a", {
     className: `beheer-kaart${auto.status === "concept" ? " is-concept" : ""}`,
     href: `#auto=${encodeURIComponent(auto.id)}`,
@@ -380,20 +397,102 @@ function kaart(auto) {
   },
   foto ? maak("img", { src: foto.src, alt: "", draggable: false })
     : maak("span", { className: "geen-foto", textContent: "Geen foto" }),
-  info));
+  info), statusKnop);
 }
 
 function toonAanbod() {
   const groepen = [["site", "Op de website"], ["concept", "Concept"], ["archief", "Archief"]];
+  const archiefOpen = aanbodLijst.querySelector("details")?.open ?? false;
   aanbodLijst.replaceChildren(...groepen.flatMap(([groep, titel]) => {
     const inGroep = autos.filter((auto) => groepVan(auto) === groep);
     if (!inGroep.length) return [];
     const lijst = maak("ul", { className: "beheer-lijst" }, ...inGroep.map(kaart));
     // Het archief is ingeklapt.
     return groep === "archief"
-      ? maak("details", {}, maak("summary", { textContent: `${titel} (${inGroep.length})` }), lijst)
+      ? maak("details", { open: archiefOpen }, maak("summary", { textContent: `${titel} (${inGroep.length})` }), lijst)
       : maak("section", {}, maak("h3", { textContent: titel }), lijst);
   }));
+}
+
+// Wat er nog ontbreekt voordat een auto op de website mag.
+function ontbreekt(auto) {
+  const velden = ["kenteken", "prijs", "kilometerstand", "merk", "model", "bouwjaar", "transmissie"];
+  const mist = velden.filter((veld) => !String(auto[veld] ?? "").trim());
+  if (!auto.fotos.length) mist.push("foto");
+  return mist;
+}
+
+// Onderblad met de statuskeuzes; `kies` krijgt de gekozen status (alleen als die anders is).
+function openStatusBlad(auto, kies) {
+  document.getElementById("status-titel").textContent = `Status van ${naamVan(auto)}`;
+  // Alleen een concept of gearchiveerde auto moet eerst compleet zijn.
+  const mist = ["concept", "gearchiveerd"].includes(auto.status) ? ontbreekt(auto) : [];
+  const melding = document.getElementById("status-ontbreekt");
+  melding.hidden = !mist.length;
+  melding.textContent = mist.length ? `Nog niet compleet voor de website. Ontbreekt: ${mist.join(", ")}.` : "";
+  document.getElementById("status-keuzes").replaceChildren(...STATUSKEUZES.map((keuze) => {
+    const huidig = keuze.status === auto.status;
+    return maak("button", {
+      type: "button",
+      className: "status-keuze",
+      disabled: Boolean(keuze.publiek && mist.length),
+      ariaCurrent: huidig ? "true" : null,
+      onclick: () => {
+        statusBlad.close();
+        if (!huidig) kies(keuze.status);
+      },
+    },
+    maak("span", { className: `status-stip status-${keuze.status}` }),
+    maak("span", {}, maak("strong", { textContent: keuze.naam }), maak("small", { textContent: keuze.uitleg })),
+    maak("span", { className: "status-vink", textContent: huidig ? "✓" : "" }));
+  }));
+  statusBlad.showModal();
+}
+
+let toastTimer;
+function verbergToast() {
+  clearTimeout(toastTimer);
+  toast.hidden = true;
+}
+
+// Met `ongedaan` erbij de knop "Ongedaan maken".
+function toonToast(tekst, ongedaan) {
+  verbergToast();
+  toast.hidden = false;
+  toastTekst.textContent = tekst;
+  toastKnop.hidden = !ongedaan;
+  toastKnop.onclick = ongedaan ?? null;
+  toastTimer = setTimeout(verbergToast, 8000);
+}
+
+// De verkoopdatum hoort bij Verkocht en vervalt bij een andere publieke status.
+// Archiveren laat hem staan.
+function statusVelden(auto, status) {
+  if (status === "gearchiveerd") return { status, verkocht_op: auto.verkocht_op };
+  return { status, verkocht_op: status === "verkocht" ? new Date().toLocaleDateString("sv-SE") : null };
+}
+
+// Slaat status en verkoopdatum direct op. Het scherm verandert pas als de database het heeft.
+// `terug` = dit is Ongedaan maken.
+async function bewaarStatus(db, auto, velden, terug = false) {
+  const vorige = { status: auto.status, verkocht_op: auto.verkocht_op };
+  verbergToast();
+  aanbodMelding.textContent = "";
+  bezig(true);
+  // single(): geeft een fout als er niets is gewijzigd.
+  const { error } = await db.from("autos").update(velden).eq("id", auto.id).select("id").single();
+  bezig(false);
+  if (!ingelogd) return;
+  if (error) {
+    console.warn(error);
+    toonToast(`Niet opgeslagen: ${naamVan(auto)} is nog ${STATUSSEN[auto.status].toLowerCase()}. Controleer de internetverbinding en probeer het opnieuw.`,
+      terug ? () => bewaarStatus(db, auto, velden, true) : null);
+    return;
+  }
+  Object.assign(auto, velden);
+  toonAanbod();
+  toonToast(`${naamVan(auto)}: ${STATUSSEN[auto.status].toLowerCase()}.`,
+    terug ? null : () => bewaarStatus(db, auto, vorige, true));
 }
 
 // Tijdens opslaan of verwijderen niets anders laten starten.
@@ -435,7 +534,21 @@ async function start() {
   autoFormulier.kenteken.addEventListener("change", vulIn);
 
   annuleerKnop.addEventListener("click", naarAanbod);
+
+  aanbodLijst.addEventListener("click", (e) => {
+    const id = e.target.closest(".status-knop")?.dataset.id;
+    const auto = autos.find((a) => a.id === id);
+    if (auto) openStatusBlad(auto, (status) => bewaarStatus(db, auto, statusVelden(auto, status)));
+  });
+  // Tikken naast het blad sluit het.
+  statusBlad.addEventListener("click", (e) => {
+    if (e.target === statusBlad) statusBlad.close();
+  });
+
   window.addEventListener("hashchange", () => {
+    // Een open blad of Ongedaan maken hoort niet bij een ander scherm.
+    statusBlad.close();
+    verbergToast();
     // Binnen deze pagina gewisseld: de vorige stap in de geschiedenis is dan het aanbod.
     vanAanbod = Boolean(location.hash);
     toonWeergave();

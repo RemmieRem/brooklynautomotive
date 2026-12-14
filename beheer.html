@@ -113,6 +113,24 @@
         <p id="aanbod-melding" role="status"></p>
         <div id="aanbod-lijst"></div>
       </section>
+
+      <!-- Onderblad voor de status van een auto; openStatusBlad() in beheer.js vult het. -->
+      <dialog class="onderblad" id="status-blad" aria-labelledby="status-titel">
+        <div class="onderblad-inhoud">
+          <form class="beheer-kop" method="dialog">
+            <h2 id="status-titel"></h2>
+            <button class="onderblad-sluit" aria-label="Sluiten">&times;</button>
+          </form>
+          <p id="status-ontbreekt" hidden></p>
+          <div id="status-keuzes"></div>
+        </div>
+      </dialog>
+
+      <!-- Korte melding onderin, met zo nodig "Ongedaan maken". -->
+      <div class="toast" id="toast" hidden>
+        <p id="toast-tekst" role="status"></p>
+        <button class="btn btn-klein btn-donker" type="button" id="toast-knop">Ongedaan maken</button>
+      </div>
     </div>
   </main>
 
