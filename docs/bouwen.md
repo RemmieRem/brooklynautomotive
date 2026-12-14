@@ -25,4 +25,4 @@
 ## Supabase
 - URL en publishable key staan in `assets/js/config.js`. De inlog van de testgebruiker staat in `.env` (zie `.env.example`).
 - Nieuwe tabellen zijn niet vanzelf bereikbaar via de Data API: geef in hetzelfde script per rol een expliciete `GRANT`, zet RLS aan en schrijf de policies.
-- Databasewijzigingen als migratie in `supabase/migrations/`, toepassen met `npx supabase db push`.
+- Databasewijzigingen als migratie in `supabase/migrations/`, toepassen met `npx supabase db push --remote`. Dat wijzigt de echte database: daarvoor is toestemming van de gebruiker nodig.
