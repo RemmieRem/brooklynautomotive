@@ -1,0 +1,35 @@
+name: User story
+description: Nieuwe functionaliteit beschreven vanuit de gebruiker
+labels: ["user-story"]
+projects: ["RemmieRem/5"]
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+      value: |
+        **Als** ...
+        **wil ik** ...
+        **zodat** ...
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptatiecriteria
+      value: |
+        - [ ] **Gegeven** ... **wanneer** ... **dan** ...
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Buiten scope
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Afhankelijkheden
+  - type: textarea
+    id: builder-notes
+    attributes:
+      label: Notities voor de bouwer
