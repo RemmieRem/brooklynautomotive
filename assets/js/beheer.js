@@ -20,6 +20,12 @@ const statusBlad = document.getElementById("status-blad");
 const toast = document.getElementById("toast");
 const toastTekst = document.getElementById("toast-tekst");
 const toastKnop = document.getElementById("toast-knop");
+const opslaanKnop = document.getElementById("opslaan");
+const advertentieMenu = document.getElementById("advertentie-menu");
+const menuPuntjes = document.getElementById("menu-puntjes");
+const menuPaneel = document.getElementById("advertentie-paneel");
+const archiveerKnop = document.getElementById("archiveren");
+const wegBlad = document.getElementById("weg-blad");
 
 const STATUSSEN = { concept: "Concept", beschikbaar: "Beschikbaar", gereserveerd: "Gereserveerd", verkocht: "Verkocht", gearchiveerd: "Gearchiveerd" };
 // Keuzes in het onderblad. "Publiek" betekent dat bezoekers de auto zien.
@@ -40,6 +46,9 @@ let gekozenFotos = []; // huidige foto's van die auto, in de gewenste volgorde
 let uitRdw = {}; // wat het laatste kenteken heeft ingevuld
 let ingelogd = false;
 let vanAanbod = false; // de huidige weergave is vanuit het aanbod geopend
+let openHash = ""; // hash van het getoonde formulier
+let schoneStand = ""; // het formulier zoals het is opgeslagen
+let teruggehouden = false; // terugknop tegengehouden vanwege wijzigingen
 
 // Langste zijde en JPEG-kwaliteit van een foto na verkleinen.
 const FOTO_MAX = 1600;
@@ -100,10 +109,34 @@ async function vulIn() {
   }
   uitRdw = gegevens ?? {};
   kentekenMelding.textContent = tekst;
+  werkOpslaanBij();
+}
+
+// Alles wat Opslaan zou wegschrijven. De status hoort daar niet bij: die gaat direct.
+const stand = () => JSON.stringify([
+  [...autoFormulier.elements].filter((v) => v.name)
+    .map((v) => (v.type === "checkbox" ? v.checked : v.type === "file" ? v.files.length : v.value)),
+  gekozenFotos.map((foto) => foto.id),
+]);
+const gewijzigd = () => !autoFormulier.hidden && stand() !== schoneStand;
+const formulierBezig = () => autoFormulier.querySelector("fieldset").disabled;
+
+function werkOpslaanBij() {
+  opslaanKnop.disabled = stand() === schoneStand;
+}
+
+function legVast() {
+  schoneStand = stand();
+  werkOpslaanBij();
 }
 
 function meld(tekst) {
   melding.textContent = tekst;
+}
+
+function zetAdvertentieMenu(open) {
+  menuPaneel.hidden = !open;
+  menuPuntjes.setAttribute("aria-expanded", String(open));
 }
 
 function zetMenu(open) {
@@ -120,6 +153,7 @@ function toon(gebruiker) {
   autoFormulier.hidden = true;
   if (!gebruiker) {
     statusBlad.close();
+    wegBlad.close();
     verbergToast();
     bewerk(null);
     autos = [];
@@ -145,6 +179,7 @@ function toonWeergave() {
   aanbod.hidden = opFormulier;
   if (!opFormulier) return;
   opslagMelding.textContent = aanbodMelding.textContent = "";
+  openHash = location.hash;
   bewerk(auto);
   window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -162,6 +197,21 @@ function naarAanbod() {
 
 // Concepten kunnen zonder merk en model zijn.
 const naamVan = (auto) => [auto.merk, auto.model].filter(Boolean).join(" ") || "Nog geen merk en model";
+
+// Alleen voor wat bezoekers zien zijn de gegevens verplicht. Een nieuwe auto komt direct op de site.
+const isPubliek = (auto) => !["concept", "gearchiveerd"].includes(auto?.status);
+const VERPLICHT = ["kenteken", "merk", "model", "bouwjaar", "kilometerstand", "prijs", "transmissie"];
+
+// Statusbalk, menu en verplichte velden volgen de opgeslagen status.
+function toonStatus() {
+  const auto = bewerkt;
+  document.getElementById("statusbalk").hidden = advertentieMenu.hidden = !auto;
+  for (const naam of VERPLICHT) autoFormulier.elements[naam].required = isPubliek(auto);
+  if (!auto) return;
+  document.getElementById("statusbalk").className = `statusbalk status-${auto.status}`;
+  document.getElementById("statusbalk-naam").textContent = STATUSSEN[auto.status];
+  archiveerKnop.hidden = auto.status === "gearchiveerd";
+}
 
 // Verkleint een foto in de browser tot een JPEG, met de stand van de telefoon verwerkt.
 async function verklein(bestand) {
@@ -233,9 +283,9 @@ async function voegToe(db, velden, bestanden) {
 // Nieuwe foto's komen achter de huidige. Weggehaalde foto's verdwijnen pas als laatste,
 // zodat de auto bij een fout halverwege niet zonder foto's komt te staan.
 async function werkBij(db, auto, velden, houden, bestanden) {
-  const titel = `${velden.merk} ${velden.model}`;
+  const titel = naamVan(velden);
   // Zelfgemaakte fotobeschrijvingen volgen de naam en volgorde; andere blijven staan.
-  const oudeAlt = `${auto.merk} ${auto.model}, foto `;
+  const oudeAlt = `${naamVan(auto)}, foto `;
   const alt = (foto, i) => (!foto.alt || foto.alt.startsWith(oudeAlt) ? `${titel}, foto ${i + 1}` : foto.alt);
   const paden = [];
   let deels = false;
@@ -318,6 +368,7 @@ function toonFotos() {
       i ? hoofd : maak("strong", { textContent: "Hoofdfoto" }),
       weg);
   }));
+  werkOpslaanBij();
 }
 
 // Zet het formulier op het aanpassen van een auto, of met null terug op toevoegen.
@@ -326,16 +377,16 @@ function bewerk(auto) {
   autoFormulier.reset();
   uitRdw = {};
   kentekenMelding.textContent = "";
-  const titel = auto ? `${naamVan(auto)} aanpassen` : "Auto toevoegen";
+  const titel = auto ? naamVan(auto) : "Auto toevoegen";
   document.getElementById("formulier-titel").textContent = titel;
   document.getElementById("fotos-label").textContent = auto ? "Foto's toevoegen" : "Foto's (de eerste is de hoofdfoto)";
   document.getElementById("extra-velden").hidden = !auto;
-  verwijderKnop.hidden = !auto;
+  zetAdvertentieMenu(false);
+  toonStatus();
   autoFormulier.fotos.required = !auto;
   gekozenFotos = auto ? [...auto.fotos] : [];
   toonFotos();
-  if (!auto) return;
-  for (const [naam, waarde] of Object.entries(auto)) {
+  for (const [naam, waarde] of Object.entries(auto ?? {})) {
     const veld = autoFormulier.elements[naam];
     if (!veld || naam === "fotos") continue;
     if (veld.type === "checkbox") veld.checked = waarde;
@@ -346,6 +397,7 @@ function bewerk(auto) {
       veld.value = tekst;
     }
   }
+  legVast();
 }
 
 // Ook langer dan 2 weken verkochte auto's: die verbergt alleen de site.
@@ -429,7 +481,9 @@ function openStatusBlad(auto, kies) {
   const mist = ["concept", "gearchiveerd"].includes(auto.status) ? ontbreekt(auto) : [];
   const melding = document.getElementById("status-ontbreekt");
   melding.hidden = !mist.length;
-  melding.textContent = mist.length ? `Nog niet compleet voor de website. Ontbreekt: ${mist.join(", ")}.` : "";
+  melding.textContent = mist.length
+    ? `Nog niet compleet voor de website. Ontbreekt: ${mist.join(", ")}. Vul dit aan in de advertentie en tik eerst op Opslaan.`
+    : "";
   document.getElementById("status-keuzes").replaceChildren(...STATUSKEUZES.map((keuze) => {
     const huidig = keuze.status === auto.status;
     return maak("button", {
@@ -491,6 +545,7 @@ async function bewaarStatus(db, auto, velden, terug = false) {
   }
   Object.assign(auto, velden);
   toonAanbod();
+  if (bewerkt === auto) toonStatus(); // alleen de balk: niet-opgeslagen velden blijven staan
   toonToast(`${naamVan(auto)}: ${STATUSSEN[auto.status].toLowerCase()}.`,
     terug ? null : () => bewaarStatus(db, auto, vorige, true));
 }
@@ -533,12 +588,39 @@ async function start() {
 
   autoFormulier.kenteken.addEventListener("change", vulIn);
 
-  annuleerKnop.addEventListener("click", naarAanbod);
+  // Weg van het formulier; met niet-opgeslagen wijzigingen eerst vragen.
+  const verlaat = () => (gewijzigd() ? wegBlad.showModal() : naarAanbod());
+  annuleerKnop.addEventListener("click", verlaat);
+  document.getElementById("terug").addEventListener("click", verlaat);
+  document.getElementById("weggooien").addEventListener("click", () => {
+    wegBlad.close();
+    legVast();
+    naarAanbod();
+  });
+  // Sluiten, verversen of een andere pagina: de browser waarschuwt zelf.
+  window.addEventListener("beforeunload", (e) => {
+    if (!gewijzigd()) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
+  autoFormulier.addEventListener("input", werkOpslaanBij);
+  autoFormulier.addEventListener("change", werkOpslaanBij);
+
+  const wijzigStatus = (auto, status) => bewaarStatus(db, auto, statusVelden(auto, status));
+  document.getElementById("status-wijzigen").addEventListener("click", () => {
+    const auto = bewerkt;
+    openStatusBlad(auto, (status) => wijzigStatus(auto, status));
+  });
+  menuPuntjes.addEventListener("click", () => zetAdvertentieMenu(menuPaneel.hidden));
+  archiveerKnop.addEventListener("click", () => {
+    zetAdvertentieMenu(false);
+    wijzigStatus(bewerkt, "gearchiveerd");
+  });
 
   aanbodLijst.addEventListener("click", (e) => {
     const id = e.target.closest(".status-knop")?.dataset.id;
     const auto = autos.find((a) => a.id === id);
-    if (auto) openStatusBlad(auto, (status) => bewaarStatus(db, auto, statusVelden(auto, status)));
+    if (auto) openStatusBlad(auto, (status) => wijzigStatus(auto, status));
   });
   // Tikken naast het blad sluit het.
   statusBlad.addEventListener("click", (e) => {
@@ -546,6 +628,21 @@ async function start() {
   });
 
   window.addEventListener("hashchange", () => {
+    // Terugknop of veeg terug met wijzigingen: eerst weer vooruit, dan vragen.
+    if (!autoFormulier.hidden && !formulierBezig()) {
+      if (location.hash === openHash) {
+        if (teruggehouden && !wegBlad.open) wegBlad.showModal();
+        teruggehouden = false;
+        return;
+      }
+      if (gewijzigd()) {
+        teruggehouden = true;
+        statusBlad.close();
+        history.forward();
+        return;
+      }
+    }
+    wegBlad.close();
     // Een open blad of Ongedaan maken hoort niet bij een ander scherm.
     statusBlad.close();
     verbergToast();
@@ -555,6 +652,7 @@ async function start() {
   });
 
   verwijderKnop.addEventListener("click", async () => {
+    zetAdvertentieMenu(false);
     const auto = bewerkt;
     const naam = naamVan(auto);
     if (!window.confirm(`${naam} en alle foto's definitief verwijderen?`)) return;
@@ -570,7 +668,9 @@ async function start() {
     await laadAanbod(db);
     bezig(false);
     // Na een fout blijft de advertentie open; anders terug naar het aanbod.
+    if (!gelukt && bewerkt) bewerkt = autos.find((a) => a.id === bewerkt.id) ?? bewerkt;
     if (gelukt) {
+      legVast();
       if (location.hash) naarAanbod();
       aanbodMelding.textContent = `${naam} is verwijderd.`;
     } else {
@@ -583,31 +683,32 @@ async function start() {
     e.preventDefault();
     const invoer = new FormData(autoFormulier);
     const tekst = (naam) => invoer.get(naam).trim();
+    const getalOfLeeg = (naam) => (tekst(naam) ? Number(tekst(naam)) : null);
+    const auto = bewerkt;
+    // Status en verkoopdatum staan hier bewust niet bij: Opslaan mag die niet terugzetten.
     const velden = {
       kenteken: tekst("kenteken").toUpperCase(),
-      merk: tekst("merk"),
-      model: tekst("model"),
-      bouwjaar: Number(tekst("bouwjaar")),
+      merk: tekst("merk") || null,
+      model: tekst("model") || null,
+      bouwjaar: getalOfLeeg("bouwjaar"),
       brandstof: tekst("brandstof"),
-      kilometerstand: Number(tekst("kilometerstand")),
+      kilometerstand: getalOfLeeg("kilometerstand"),
       transmissie: tekst("transmissie"),
-      prijs: Number(tekst("prijs")),
+      prijs: getalOfLeeg("prijs"),
       beschrijving: tekst("beschrijving"),
     };
-    if (!velden.merk || !velden.model) {
-      opslagMelding.textContent = "Vul merk en model in.";
+    // `required` laat ook alleen spaties door.
+    if (isPubliek(auto) && VERPLICHT.some((naam) => !tekst(naam))) {
+      opslagMelding.textContent = "Vul kenteken, merk, model, bouwjaar, kilometerstand, transmissie en prijs in.";
       return;
     }
     const bestanden = [...autoFormulier.fotos.files];
-    const auto = bewerkt;
     if (auto) {
-      if (!gekozenFotos.length && !bestanden.length) {
+      if (isPubliek(auto) && !gekozenFotos.length && !bestanden.length) {
         opslagMelding.textContent = "Een auto heeft minstens één foto nodig.";
         return;
       }
-      const getalOfLeeg = (naam) => (tekst(naam) ? Number(tekst(naam)) : null);
       Object.assign(velden, {
-        status: tekst("status"),
         uitgelicht: invoer.has("uitgelicht"),
         uitvoering: tekst("uitvoering"),
         carrosserie: tekst("carrosserie"),
@@ -615,10 +716,6 @@ async function start() {
         vermogen_pk: getalOfLeeg("vermogen_pk"),
         deuren: getalOfLeeg("deuren"),
         opties: tekst("opties").split("\n").map((o) => o.trim()).filter(Boolean),
-        // De verkoopdatum blijft staan zolang de auto verkocht is ('sv-SE' geeft jjjj-mm-dd).
-        verkocht_op: tekst("status") === "verkocht"
-          ? auto.verkocht_op ?? new Date().toLocaleDateString("sv-SE")
-          : null,
       });
     }
     bezig(true);
@@ -628,11 +725,15 @@ async function start() {
       else id = await voegToe(db, velden, bestanden);
       await laadAanbod(db);
       opslagMelding.textContent = "";
-      if (location.hash) naarAanbod();
-      const openbaar = !["concept", "gearchiveerd"].includes(velden.status);
+      legVast();
+      if (location.hash) {
+        // De browser zet de oude scrollpositie terug; daarna de bevestiging in beeld brengen.
+        window.addEventListener("hashchange", () => aanbodMelding.scrollIntoView({ block: "nearest" }), { once: true });
+        naarAanbod();
+      }
       const link = maak("a", { href: `auto.html?id=${encodeURIComponent(id)}`, textContent: "Bekijk op de site" });
       aanbodMelding.replaceChildren(
-        `${velden.merk} ${velden.model} ${auto ? "is opgeslagen" : "staat op de site"}. `, ...(openbaar ? [link] : []));
+        `${naamVan(velden)} ${auto ? "is opgeslagen" : "staat op de site"}. `, ...(isPubliek(auto) ? [link] : []));
     } catch (fout) {
       console.error(fout);
       opslagMelding.textContent = fout.uitleg
@@ -653,9 +754,12 @@ async function start() {
   // pointerdown: iOS geeft een klik op een leeg stuk pagina niet door aan het document.
   document.addEventListener("pointerdown", (e) => {
     if (!gebruikersMenu.contains(e.target)) zetMenu(false);
+    if (!advertentieMenu.contains(e.target)) zetAdvertentieMenu(false);
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") zetMenu(false);
+    if (e.key !== "Escape") return;
+    zetMenu(false);
+    zetAdvertentieMenu(false);
   });
 
   uitlogKnop.addEventListener("click", async () => {
