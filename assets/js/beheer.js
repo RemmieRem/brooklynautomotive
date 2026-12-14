@@ -11,6 +11,7 @@ const aanbodMelding = document.getElementById("aanbod-melding");
 const aanbodLijst = document.getElementById("aanbod-lijst");
 const fotoLijst = document.getElementById("huidige-fotos");
 const annuleerKnop = document.getElementById("annuleren");
+const kentekenMelding = document.getElementById("kenteken-melding");
 
 const STATUSSEN = { beschikbaar: "Beschikbaar", gereserveerd: "Gereserveerd", verkocht: "Verkocht" };
 // Deel van de foto-URL waarachter het pad in de opslag staat.
@@ -19,10 +20,68 @@ const BUCKET_URL = "/storage/v1/object/public/autofotos/";
 let autos = [];
 let bewerkt = null; // de auto die wordt aangepast; null = nieuwe auto
 let gekozenFotos = []; // huidige foto's van die auto, in de gewenste volgorde
+let uitRdw = {}; // wat het laatste kenteken heeft ingevuld
 
 // Langste zijde en JPEG-kwaliteit van een foto na verkleinen.
 const FOTO_MAX = 1600;
 const FOTO_KWALITEIT = 0.82;
+
+// RDW schrijft alles in hoofdletters. Woorden met cijfers en korte modelnamen (UP, KA) blijven zo.
+const hoofdletters = (tekst, vanaf) => tekst.replace(/[\p{L}\d]+/gu, (woord) =>
+  woord.length < vanaf || /\d/.test(woord) || /^(BMW|BYD|DS|GMC|MG)$/.test(woord)
+    ? woord : woord[0] + woord.slice(1).toLowerCase());
+
+// Merk, model, bouwjaar en brandstof bij een kenteken uit RDW Open Data; null als het onbekend is.
+async function zoekRdw(kenteken) {
+  const [voertuigen, brandstoffen] = await Promise.all(["m9d7-ebf2", "8ys7-d773"].map(async (set) => {
+    const antwoord = await fetch(`https://opendata.rdw.nl/resource/${set}.json?kenteken=${kenteken}`,
+      { signal: AbortSignal.timeout(8000) });
+    if (!antwoord.ok) throw new Error(`RDW gaf ${antwoord.status}`);
+    return antwoord.json();
+  }));
+  if (!voertuigen.length) return null;
+  const { merk = "", handelsbenaming = "", datum_eerste_toelating: toelating = "" } = voertuigen[0];
+  const soorten = brandstoffen.map((b) => b.brandstof_omschrijving);
+  let brandstof = soorten.join(" / ");
+  if (soorten.includes("Waterstof")) brandstof = "Waterstof";
+  else if (soorten.includes("Elektriciteit")) brandstof = soorten.length > 1 ? "Hybride" : "Elektrisch";
+  return {
+    merk: hoofdletters(merk, 2),
+    // Soms staat het merk ook voor de modelnaam.
+    model: hoofdletters(handelsbenaming.startsWith(`${merk} `) ? handelsbenaming.slice(merk.length + 1) : handelsbenaming, 4),
+    bouwjaar: toelating.slice(0, 4),
+    brandstof,
+  };
+}
+
+// Vult het toevoegformulier na het invullen van een kenteken. Alles blijft aanpasbaar.
+async function vulIn() {
+  const schoon = () => autoFormulier.kenteken.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const kenteken = schoon();
+  kentekenMelding.textContent = "";
+  // Bij aanpassen niets overschrijven.
+  if (bewerkt || !kenteken) return;
+  kentekenMelding.textContent = "Gegevens ophalen…";
+  let gegevens = null;
+  let tekst = "Kenteken niet gevonden bij de RDW. Vul de gegevens zelf in.";
+  try {
+    if (kenteken.length === 6) gegevens = await zoekRdw(kenteken);
+    if (gegevens) tekst = "Gegevens ingevuld vanuit de RDW. Controleer ze en pas ze zo nodig aan.";
+  } catch (fout) {
+    console.warn(fout);
+    tekst = "De RDW is nu niet bereikbaar. Vul de gegevens zelf in.";
+  }
+  // Intussen een ander kenteken ingevuld, of het formulier leeggemaakt: dit antwoord telt niet meer.
+  if (bewerkt || schoon() !== kenteken) return;
+  for (const naam of ["merk", "model", "bouwjaar", "brandstof"]) {
+    const veld = autoFormulier.elements[naam];
+    // Wat van een vorig kenteken kwam en niet is aangepast, mag niet blijven staan.
+    if (gegevens?.[naam]) veld.value = gegevens[naam];
+    else if (veld.value === uitRdw[naam]) veld.value = "";
+  }
+  uitRdw = gegevens ?? {};
+  kentekenMelding.textContent = tekst;
+}
 
 function meld(tekst) {
   melding.textContent = tekst;
@@ -204,6 +263,8 @@ function toonFotos() {
 function bewerk(auto) {
   bewerkt = auto;
   autoFormulier.reset();
+  uitRdw = {};
+  kentekenMelding.textContent = "";
   const titel = auto ? `${auto.merk} ${auto.model} aanpassen` : "Auto toevoegen";
   document.getElementById("formulier-titel").textContent = titel;
   document.getElementById("fotos-label").textContent = auto ? "Foto's toevoegen" : "Foto's (de eerste is de hoofdfoto)";
@@ -309,6 +370,8 @@ async function start() {
     laadAanbod(db);
   });
 
+  autoFormulier.kenteken.addEventListener("change", vulIn);
+
   annuleerKnop.addEventListener("click", () => {
     opslagMelding.textContent = "";
     bewerk(null);
@@ -323,6 +386,7 @@ async function start() {
       merk: tekst("merk"),
       model: tekst("model"),
       bouwjaar: Number(tekst("bouwjaar")),
+      brandstof: tekst("brandstof"),
       kilometerstand: Number(tekst("kilometerstand")),
       transmissie: tekst("transmissie"),
       prijs: Number(tekst("prijs")),
@@ -344,7 +408,6 @@ async function start() {
         status: tekst("status"),
         uitgelicht: invoer.has("uitgelicht"),
         uitvoering: tekst("uitvoering"),
-        brandstof: tekst("brandstof"),
         carrosserie: tekst("carrosserie"),
         kleur: tekst("kleur"),
         vermogen_pk: getalOfLeeg("vermogen_pk"),

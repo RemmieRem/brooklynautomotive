@@ -52,12 +52,15 @@
           <input id="fotos" name="fotos" type="file" accept="image/*" multiple required>
           <label for="kenteken">Kenteken</label>
           <input id="kenteken" name="kenteken" autocapitalize="characters" autocomplete="off" maxlength="10">
+          <p id="kenteken-melding" role="status"></p>
           <label for="merk">Merk</label>
           <input id="merk" name="merk" autocomplete="off" required>
           <label for="model">Model</label>
           <input id="model" name="model" autocomplete="off" required>
           <label for="bouwjaar">Bouwjaar</label>
           <input id="bouwjaar" name="bouwjaar" inputmode="numeric" pattern="(19|20)[0-9]{2}" title="Vier cijfers, bijvoorbeeld 2019" autocomplete="off" required>
+          <label for="brandstof">Brandstof</label>
+          <input id="brandstof" name="brandstof" autocomplete="off">
           <label for="kilometerstand">Kilometerstand</label>
           <input id="kilometerstand" name="kilometerstand" inputmode="numeric" pattern="[0-9]{1,7}" title="Alleen cijfers, zonder punten" autocomplete="off" required>
           <label for="transmissie">Transmissie</label>
@@ -80,8 +83,6 @@
             <label class="beheer-vink"><input name="uitgelicht" type="checkbox">Uitgelicht op de homepage</label>
             <label for="uitvoering">Uitvoering</label>
             <input id="uitvoering" name="uitvoering" autocomplete="off">
-            <label for="brandstof">Brandstof</label>
-            <input id="brandstof" name="brandstof" autocomplete="off">
             <label for="carrosserie">Carrosserie</label>
             <input id="carrosserie" name="carrosserie" autocomplete="off">
             <label for="kleur">Kleur</label>
