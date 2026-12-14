@@ -531,6 +531,18 @@ body.menu-open { overflow: hidden; }
 }
 .beheer textarea { resize: vertical; }
 .beheer strong { overflow-wrap: anywhere; }
+.beheer .beheer-vink { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 18px; }
+.beheer .beheer-vink input { width: 22px; min-height: 22px; margin: 0; flex: none; }
+.beheer form + section, .beheer section + form { margin-top: 20px; }
+.beheer #annuleren { margin-top: 10px; }
+.beheer-lijst, .beheer-fotos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.beheer-lijst li { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--lijn); }
+.beheer-lijst li > :is(strong, span) { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.beheer-fotos { grid-template-columns: 1fr 1fr; margin-bottom: 18px; }
+.beheer-fotos li { display: grid; gap: 6px; align-content: start; text-align: center; min-width: 0; }
+.beheer-fotos img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 8px; }
+.beheer-fotos strong { min-height: 42px; display: grid; place-items: center; }
+#aanbod-melding:empty { display: none; }
 #opslag-melding { margin: 14px 0 0; color: var(--tekst); font-weight: 600; overflow-wrap: anywhere; }
 #opslag-melding:empty { display: none; }
 #opslag-melding a { color: var(--rood-tekst); }
