@@ -3,7 +3,8 @@
 ## Starten en controleren
 - Lokaal bekijken: `start-demo.bat` (Windows) of `python3 -m http.server 8080`, daarna <http://localhost:8080>.
 - Controleer elke zichtbare wijziging op 320, 375 en 1366 px breed: geen horizontaal scrollen, geen fouten in de console.
-- Screenshots en testscripts horen buiten de repo.
+- Dat gaat automatisch met `node tools/controle.mjs` (Node 22+ en Edge of Chrome, geen installatie). Bij een fout noemt het de pagina en de breedte.
+- Screenshots en tijdelijke testscripts horen buiten de repo.
 
 ## Waar staat wat
 - `index.html`, `occasions.html`, `auto.html` – de pagina's
