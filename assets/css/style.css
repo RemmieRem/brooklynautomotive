@@ -28,6 +28,8 @@
   --lijn: rgba(255, 255, 255, .08);
   --lijn-sterk: rgba(255, 255, 255, .16);
   --ster: #f5b301;
+  --groen: #2ecc71;
+  --oranje: #f39c12;
 
   --font-kop: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
   --font-tekst: "Barlow", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
@@ -533,11 +535,35 @@ body.menu-open { overflow: hidden; }
 .beheer strong { overflow-wrap: anywhere; }
 .beheer .beheer-vink { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 18px; }
 .beheer .beheer-vink input { width: 22px; min-height: 22px; margin: 0; flex: none; }
-.beheer form + section, .beheer section + form { margin-top: 20px; }
-.beheer #annuleren { margin-top: 10px; }
+.beheer form + section, .beheer > section + section { margin-top: 20px; }
+.beheer #annuleren, .beheer #verwijderen { margin-top: 10px; }
 .beheer-lijst, .beheer-fotos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.beheer-lijst li { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--lijn); }
-.beheer-lijst li > :is(strong, span) { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.beheer-kop { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.beheer-kop h2 { margin: 0; }
+.beheer-plus {
+  display: grid; place-items: center; width: 48px; height: 48px; flex: none; padding-bottom: 4px; border-radius: 50%;
+  background: var(--rood); color: #fff; font-size: 2rem; line-height: 1; text-decoration: none; user-select: none; -webkit-user-select: none;
+}
+.beheer-plus:hover { background: var(--rood-donker); }
+#aanbod-lijst > * + * { margin-top: 24px; }
+.beheer summary { min-height: 44px; padding: 8px 0; font-family: var(--font-kop); font-weight: 700; font-size: 1.35rem; cursor: pointer; user-select: none; -webkit-user-select: none; }
+/* Kaart: tikken opent de advertentie, ingedrukt houden selecteert niets en opent geen menu. */
+.beheer-kaart {
+  display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 10px;
+  border: 1px solid var(--lijn-sterk); border-radius: var(--radius); background: var(--achtergrond-zacht); text-decoration: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.beheer-kaart.is-concept { border: 2px dashed var(--tekst-dim); }
+.beheer-kaart > :is(img, .geen-foto) { width: 96px; height: 78px; object-fit: cover; border-radius: 8px; pointer-events: none; }
+.geen-foto { display: grid; place-items: center; background: var(--kaart-2); color: var(--tekst-zacht); font-size: .8rem; }
+.beheer-kaart-info { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.kentekenplaat { background: var(--ster); color: var(--zwart); padding: 0 8px; border-radius: 4px; font-weight: 600; letter-spacing: .04em; }
+.status-label { align-self: flex-end; margin-top: auto; border: 1px solid; border-radius: 99px; padding: 0 10px; font-size: .8rem; font-weight: 600; }
+.status-beschikbaar { color: var(--groen); }
+.status-gereserveerd { color: var(--oranje); }
+.status-verkocht { color: var(--rood-tekst); }
+.status-concept { color: var(--logo-grijs); }
+.status-gearchiveerd { color: var(--tekst-zacht); }
 .beheer-fotos { grid-template-columns: 1fr 1fr; margin-bottom: 18px; }
 .beheer-fotos li { display: grid; gap: 6px; align-content: start; text-align: center; min-width: 0; }
 .beheer-fotos img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 8px; }

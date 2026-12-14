@@ -11,16 +11,21 @@ const aanbodMelding = document.getElementById("aanbod-melding");
 const aanbodLijst = document.getElementById("aanbod-lijst");
 const fotoLijst = document.getElementById("huidige-fotos");
 const annuleerKnop = document.getElementById("annuleren");
+const verwijderKnop = document.getElementById("verwijderen");
 const kentekenMelding = document.getElementById("kenteken-melding");
 
 const STATUSSEN = { concept: "Concept", beschikbaar: "Beschikbaar", gereserveerd: "Gereserveerd", verkocht: "Verkocht", gearchiveerd: "Gearchiveerd" };
 // Deel van de foto-URL waarachter het pad in de opslag staat.
 const BUCKET_URL = "/storage/v1/object/public/autofotos/";
+const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const getal = new Intl.NumberFormat("nl-NL");
 
 let autos = [];
 let bewerkt = null; // de auto die wordt aangepast; null = nieuwe auto
 let gekozenFotos = []; // huidige foto's van die auto, in de gewenste volgorde
 let uitRdw = {}; // wat het laatste kenteken heeft ingevuld
+let ingelogd = false;
+let vanAanbod = false; // de huidige weergave is vanuit het aanbod geopend
 
 // Langste zijde en JPEG-kwaliteit van een foto na verkleinen.
 const FOTO_MAX = 1600;
@@ -89,18 +94,52 @@ function meld(tekst) {
 
 // Zonder gebruiker het inlogformulier, met gebruiker het beheer.
 function toon(gebruiker) {
-  formulier.hidden = Boolean(gebruiker);
-  beheer.hidden = !gebruiker;
-  autoFormulier.hidden = !gebruiker;
-  aanbod.hidden = !gebruiker;
+  ingelogd = Boolean(gebruiker);
+  formulier.hidden = ingelogd;
+  beheer.hidden = aanbod.hidden = !ingelogd;
+  autoFormulier.hidden = true;
   if (!gebruiker) {
     bewerk(null);
     autos = [];
     aanbodLijst.replaceChildren();
     opslagMelding.textContent = aanbodMelding.textContent = "";
+    wisHash();
   }
   document.getElementById("gebruiker").textContent = gebruiker?.email ?? "";
 }
+
+// Weergaven via de hash, zodat de terugknop van de telefoon werkt:
+// geen hash = het aanbod, #nieuw = nieuwe advertentie, #auto=<id> = een bestaande.
+function wisHash() {
+  history.replaceState(null, "", location.pathname + location.search);
+}
+
+function toonWeergave() {
+  if (!ingelogd) return;
+  const auto = autos.find((a) => location.hash === `#auto=${encodeURIComponent(a.id)}`) ?? null;
+  const opFormulier = location.hash === "#nieuw" || Boolean(auto);
+  if (location.hash && !opFormulier) wisHash(); // onbekende of verwijderde auto
+  autoFormulier.hidden = !opFormulier;
+  aanbod.hidden = beheer.hidden = opFormulier;
+  if (!opFormulier) return;
+  opslagMelding.textContent = aanbodMelding.textContent = "";
+  bewerk(auto);
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+// Terug via de geschiedenis als dat kan, zodat er geen dubbele stap in blijft staan.
+function naarAanbod() {
+  if (vanAanbod) {
+    vanAanbod = false;
+    history.back();
+  } else {
+    wisHash();
+    toonWeergave();
+  }
+}
+
+// Concepten kunnen zonder merk en model zijn.
+const naamVan = (auto) => [auto.merk, auto.model].filter(Boolean).join(" ") || "Nog geen merk en model";
 
 // Verkleint een foto in de browser tot een JPEG, met de stand van de telefoon verwerkt.
 async function verklein(bestand) {
@@ -236,8 +275,8 @@ function maak(tag, eigenschappen = {}, ...kinderen) {
   return element;
 }
 
-function knop(tekst, actie, klasse = "btn-donker") {
-  return maak("button", { type: "button", className: `btn btn-klein ${klasse}`, textContent: tekst, onclick: actie });
+function knop(tekst, actie) {
+  return maak("button", { type: "button", className: "btn btn-klein btn-donker", textContent: tekst, onclick: actie });
 }
 
 // Huidige foto's in het formulier. Wijzigingen gaan pas in bij Opslaan.
@@ -265,11 +304,11 @@ function bewerk(auto) {
   autoFormulier.reset();
   uitRdw = {};
   kentekenMelding.textContent = "";
-  const titel = auto ? `${auto.merk} ${auto.model} aanpassen` : "Auto toevoegen";
+  const titel = auto ? `${naamVan(auto)} aanpassen` : "Auto toevoegen";
   document.getElementById("formulier-titel").textContent = titel;
   document.getElementById("fotos-label").textContent = auto ? "Foto's toevoegen" : "Foto's (de eerste is de hoofdfoto)";
   document.getElementById("extra-velden").hidden = !auto;
-  annuleerKnop.hidden = !auto;
+  verwijderKnop.hidden = !auto;
   autoFormulier.fotos.required = !auto;
   gekozenFotos = auto ? [...auto.fotos] : [];
   toonFotos();
@@ -301,45 +340,57 @@ async function laadAanbod(db) {
   }
   autos = data;
   aanbodMelding.textContent = autos.length ? "" : "Er staan nog geen auto's in het aanbod.";
-  aanbodLijst.replaceChildren(...autos.map((auto) => {
-    const naam = `${auto.merk} ${auto.model}`;
-    const verkochtOp = auto.status === "verkocht" && auto.verkocht_op
-      ? ` op ${new Date(`${auto.verkocht_op}T00:00`).toLocaleDateString("nl-NL")}` : "";
-    const aanpassen = knop("Aanpassen", () => {
-      opslagMelding.textContent = "";
-      bewerk(auto);
-      autoFormulier.scrollIntoView();
-    });
-    const weg = knop("Verwijderen", async () => {
-      if (!window.confirm(`${naam} en alle foto's definitief verwijderen?`)) return;
-      bezig(true);
-      aanbodMelding.textContent = "Verwijderen…";
-      let uitkomst = `${naam} is verwijderd.`;
-      try {
-        await verwijder(db, auto);
-        if (bewerkt?.id === auto.id) bewerk(null);
-        opslagMelding.textContent = "";
-      } catch (fout) {
-        console.error(fout);
-        uitkomst = "Verwijderen is niet gelukt. Controleer de internetverbinding en probeer het opnieuw.";
-      }
-      await laadAanbod(db);
-      aanbodMelding.textContent = uitkomst;
-      bezig(false);
-    }, "btn-omlijnd");
-    aanpassen.setAttribute("aria-label", `${naam} aanpassen`);
-    weg.setAttribute("aria-label", `${naam} verwijderen`);
-    return maak("li", {},
-      maak("strong", { textContent: naam }),
-      maak("span", { textContent: [auto.kenteken, `${STATUSSEN[auto.status]}${verkochtOp}`].filter(Boolean).join(" · ") }),
-      aanpassen, weg);
+  toonAanbod();
+}
+
+// Zelfde grens als de site (main.js): langer dan 2 weken verkocht staat er niet meer op.
+function groepVan(auto) {
+  if (auto.status === "concept") return "concept";
+  if (auto.status === "gearchiveerd") return "archief";
+  if (auto.status === "verkocht" && auto.verkocht_op) {
+    const grens = new Date();
+    grens.setDate(grens.getDate() - 14);
+    if (auto.verkocht_op < grens.toLocaleDateString("sv-SE")) return "archief";
+  }
+  return "site";
+}
+
+// De hele kaart is één link; ontbrekende gegevens van een concept worden overgeslagen.
+function kaart(auto) {
+  const foto = auto.fotos[0];
+  const info = maak("span", { className: "beheer-kaart-info" }, maak("strong", { textContent: naamVan(auto) }));
+  const regel = (tekst, className = "") => info.append(maak("span", { textContent: tekst, className }));
+  if (auto.kenteken) regel(auto.kenteken, "kentekenplaat");
+  if (auto.prijs != null) regel(euro.format(auto.prijs));
+  if (auto.kilometerstand != null) regel(`${getal.format(auto.kilometerstand)} km`);
+  regel(STATUSSEN[auto.status], `status-label status-${auto.status}`);
+  return maak("li", {}, maak("a", {
+    className: `beheer-kaart${auto.status === "concept" ? " is-concept" : ""}`,
+    href: `#auto=${encodeURIComponent(auto.id)}`,
+    draggable: false,
+  },
+  foto ? maak("img", { src: foto.src, alt: "", draggable: false })
+    : maak("span", { className: "geen-foto", textContent: "Geen foto" }),
+  info));
+}
+
+function toonAanbod() {
+  const groepen = [["site", "Op de website"], ["concept", "Concept"], ["archief", "Archief"]];
+  aanbodLijst.replaceChildren(...groepen.flatMap(([groep, titel]) => {
+    const inGroep = autos.filter((auto) => groepVan(auto) === groep);
+    if (!inGroep.length) return [];
+    const lijst = maak("ul", { className: "beheer-lijst" }, ...inGroep.map(kaart));
+    // Het archief is ingeklapt.
+    return groep === "archief"
+      ? maak("details", {}, maak("summary", { textContent: `${titel} (${inGroep.length})` }), lijst)
+      : maak("section", {}, maak("h3", { textContent: titel }), lijst);
   }));
 }
 
 // Tijdens opslaan of verwijderen niets anders laten starten.
 function bezig(ja) {
   autoFormulier.querySelector("fieldset").disabled = ja;
-  aanbodLijst.inert = ja;
+  aanbod.inert = ja;
 }
 
 async function start() {
@@ -366,15 +417,43 @@ async function start() {
       return;
     }
     formulier.reset();
+    wisHash();
     toon(data.user);
     laadAanbod(db);
   });
 
   autoFormulier.kenteken.addEventListener("change", vulIn);
 
-  annuleerKnop.addEventListener("click", () => {
-    opslagMelding.textContent = "";
-    bewerk(null);
+  annuleerKnop.addEventListener("click", naarAanbod);
+  window.addEventListener("hashchange", () => {
+    // Binnen deze pagina gewisseld: de vorige stap in de geschiedenis is dan het aanbod.
+    vanAanbod = Boolean(location.hash);
+    toonWeergave();
+  });
+
+  verwijderKnop.addEventListener("click", async () => {
+    const auto = bewerkt;
+    const naam = naamVan(auto);
+    if (!window.confirm(`${naam} en alle foto's definitief verwijderen?`)) return;
+    bezig(true);
+    opslagMelding.textContent = "Verwijderen…";
+    let gelukt = true;
+    try {
+      await verwijder(db, auto);
+    } catch (fout) {
+      console.error(fout);
+      gelukt = false;
+    }
+    await laadAanbod(db);
+    bezig(false);
+    // Na een fout blijft de advertentie open; anders terug naar het aanbod.
+    if (gelukt) {
+      if (location.hash) naarAanbod();
+      aanbodMelding.textContent = `${naam} is verwijderd.`;
+    } else {
+      (location.hash ? opslagMelding : aanbodMelding).textContent =
+        "Verwijderen is niet gelukt. Controleer de internetverbinding en probeer het opnieuw.";
+    }
   });
 
   autoFormulier.addEventListener("submit", async (e) => {
@@ -424,11 +503,13 @@ async function start() {
       let id = auto?.id;
       if (auto) await werkBij(db, auto, velden, gekozenFotos, bestanden);
       else id = await voegToe(db, velden, bestanden);
-      bewerk(null);
-      const link = maak("a", { href: `auto.html?id=${encodeURIComponent(id)}`, textContent: "Bekijk op de site" });
-      opslagMelding.replaceChildren(
-        `${velden.merk} ${velden.model} ${auto ? "is opgeslagen" : "staat op de site"}. `, link);
       await laadAanbod(db);
+      opslagMelding.textContent = "";
+      if (location.hash) naarAanbod();
+      const openbaar = !["concept", "gearchiveerd"].includes(velden.status);
+      const link = maak("a", { href: `auto.html?id=${encodeURIComponent(id)}`, textContent: "Bekijk op de site" });
+      aanbodMelding.replaceChildren(
+        `${velden.merk} ${velden.model} ${auto ? "is opgeslagen" : "staat op de site"}. `, ...(openbaar ? [link] : []));
     } catch (fout) {
       console.error(fout);
       opslagMelding.textContent = fout.uitleg
@@ -439,6 +520,8 @@ async function start() {
         bewerk(autos.find((a) => a.id === auto.id) ?? null);
         opslagMelding.textContent = "Niet alles is opgeslagen. Controleer de gegevens en foto's en probeer het opnieuw.";
       }
+      // Intussen met de terugknop naar het aanbod: de melding daar tonen.
+      if (!location.hash) aanbodMelding.textContent = opslagMelding.textContent;
     }
     bezig(false);
   });
@@ -459,7 +542,9 @@ async function start() {
   const { data } = await db.auth.getUser();
   meld("");
   toon(data.user);
-  if (data.user) laadAanbod(db);
+  if (!data.user) return;
+  await laadAanbod(db);
+  toonWeergave(); // na verversen op een advertentie
 }
 
 start();

@@ -38,12 +38,6 @@
         <button class="btn btn-rood btn-blok" type="submit">Inloggen</button>
       </form>
 
-      <!-- Alleen zichtbaar na inloggen. Wat hier mag, bepalen de toegangsregels (RLS) in de database. -->
-      <section class="detail-blok" id="beheer" hidden>
-        <p>Ingelogd als <strong id="gebruiker"></strong></p>
-        <button class="btn btn-donker btn-blok" type="button" id="uitloggen">Uitloggen</button>
-      </section>
-
       <form class="detail-blok" id="auto-formulier" method="post" hidden>
         <h2 id="formulier-titel">Auto toevoegen</h2>
         <fieldset>
@@ -95,15 +89,25 @@
             <textarea id="opties" name="opties" rows="6"></textarea>
           </div>
           <button class="btn btn-rood btn-blok" type="submit">Auto opslaan</button>
-          <button class="btn btn-donker btn-blok" type="button" id="annuleren" hidden>Annuleren</button>
+          <button class="btn btn-donker btn-blok" type="button" id="annuleren">Annuleren</button>
+          <button class="btn btn-omlijnd btn-blok" type="button" id="verwijderen" hidden>Auto verwijderen</button>
         </fieldset>
         <p id="opslag-melding" role="status"></p>
       </form>
 
       <section class="detail-blok" id="aanbod" hidden>
-        <h2>Aanbod</h2>
+        <div class="beheer-kop">
+          <h2>Aanbod</h2>
+          <a class="beheer-plus" href="#nieuw" aria-label="Nieuwe advertentie">+</a>
+        </div>
         <p id="aanbod-melding" role="status"></p>
-        <ul class="beheer-lijst" id="aanbod-lijst"></ul>
+        <div id="aanbod-lijst"></div>
+      </section>
+
+      <!-- Alleen zichtbaar na inloggen. Wat hier mag, bepalen de toegangsregels (RLS) in de database. -->
+      <section class="detail-blok" id="beheer" hidden>
+        <p>Ingelogd als <strong id="gebruiker"></strong></p>
+        <button class="btn btn-donker btn-blok" type="button" id="uitloggen">Uitloggen</button>
       </section>
     </div>
   </main>
