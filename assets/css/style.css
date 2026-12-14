@@ -524,11 +524,17 @@ body.menu-open { overflow: hidden; }
 /* ---------- Beheerpagina ---------- */
 .beheer { max-width: 460px; }
 .beheer label { display: block; font-weight: 600; margin-bottom: 6px; }
-.beheer input {
+.beheer fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.beheer input, .beheer select, .beheer textarea {
   width: 100%; min-height: 50px; margin-bottom: 18px; padding: 10px 14px; border: 1px solid var(--lijn-sterk); border-radius: 8px;
   background: var(--kaart-2); font: inherit; color: var(--tekst);
 }
+.beheer textarea { resize: vertical; }
 .beheer strong { overflow-wrap: anywhere; }
+#opslag-melding { margin: 14px 0 0; color: var(--tekst); font-weight: 600; overflow-wrap: anywhere; }
+#opslag-melding:empty { display: none; }
+#opslag-melding a { color: var(--rood-tekst); }
+.beschrijving { white-space: pre-line; }
 .beheer-melding { color: var(--rood-tekst); font-weight: 600; }
 .beheer-melding:empty { display: none; }
 

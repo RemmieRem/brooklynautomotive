@@ -43,6 +43,36 @@
         <p>Ingelogd als <strong id="gebruiker"></strong></p>
         <button class="btn btn-donker btn-blok" type="button" id="uitloggen">Uitloggen</button>
       </section>
+
+      <form class="detail-blok" id="auto-formulier" method="post" hidden>
+        <h2>Auto toevoegen</h2>
+        <fieldset>
+          <label for="fotos">Foto's (de eerste is de hoofdfoto)</label>
+          <input id="fotos" name="fotos" type="file" accept="image/*" multiple required>
+          <label for="kenteken">Kenteken</label>
+          <input id="kenteken" name="kenteken" autocapitalize="characters" autocomplete="off" maxlength="10">
+          <label for="merk">Merk</label>
+          <input id="merk" name="merk" autocomplete="off" required>
+          <label for="model">Model</label>
+          <input id="model" name="model" autocomplete="off" required>
+          <label for="bouwjaar">Bouwjaar</label>
+          <input id="bouwjaar" name="bouwjaar" inputmode="numeric" pattern="(19|20)[0-9]{2}" title="Vier cijfers, bijvoorbeeld 2019" autocomplete="off" required>
+          <label for="kilometerstand">Kilometerstand</label>
+          <input id="kilometerstand" name="kilometerstand" inputmode="numeric" pattern="[0-9]{1,7}" title="Alleen cijfers, zonder punten" autocomplete="off" required>
+          <label for="transmissie">Transmissie</label>
+          <select id="transmissie" name="transmissie" required>
+            <option value="">Kies…</option>
+            <option>Handgeschakeld</option>
+            <option>Automaat</option>
+          </select>
+          <label for="prijs">Prijs in euro's</label>
+          <input id="prijs" name="prijs" inputmode="numeric" pattern="[0-9]{1,7}" title="Alleen cijfers, zonder punten" autocomplete="off" required>
+          <label for="beschrijving">Advertentietekst</label>
+          <textarea id="beschrijving" name="beschrijving" rows="8"></textarea>
+          <button class="btn btn-rood btn-blok" type="submit">Auto opslaan</button>
+        </fieldset>
+        <p id="opslag-melding" role="status"></p>
+      </form>
     </div>
   </main>
 

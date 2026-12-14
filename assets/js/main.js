@@ -545,7 +545,7 @@ function detailHtml(auto) {
 
     <div class="detail-blokken">
       <div>
-        ${auto.beschrijving ? `<section class="detail-blok"><h2>Beschrijving</h2><p>${esc(auto.beschrijving)}</p></section>` : ""}
+        ${auto.beschrijving ? `<section class="detail-blok"><h2>Beschrijving</h2><p class="beschrijving">${esc(auto.beschrijving)}</p></section>` : ""}
         ${auto.opties?.length ? `<section class="detail-blok"><h2>Uitrusting</h2>
           <ul class="opties">${auto.opties.map((o) => `<li>${icoon("vink")}${esc(o)}</li>`).join("")}</ul></section>` : ""}
       </div>
