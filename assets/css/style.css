@@ -634,6 +634,15 @@ body.menu-open { overflow: hidden; }
 .opslagbalk .btn { min-width: 0; padding-inline: 10px; }
 .opslagbalk .btn:disabled { background: var(--kaart-2); color: var(--tekst-dim); box-shadow: none; transform: none; cursor: default; }
 body:has(#auto-formulier:not([hidden])) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+/* Nieuwe advertentie: drie knoppen, met erboven wat er nog ontbreekt. */
+.beheer label.ontbreekt::after { content: " (nog nodig)"; color: var(--oranje); }
+#publiceer-mist { grid-column: 1 / -1; order: -2; margin: 0; color: var(--oranje); font-size: .85rem; line-height: 1.35; }
+.opslagbalk [hidden] { display: none; }
+.is-nieuw #opslag-melding { order: -3; }
+.is-nieuw #opslaan { grid-column: 1 / -1; order: -1; }
+.is-nieuw .opslagbalk .btn { min-height: 46px; padding-block: 6px; font-size: .9rem; line-height: 1.2; }
+#auto-formulier.is-nieuw { margin-bottom: 140px; }
+.beheer .is-nieuw :is(input, select, textarea) { scroll-margin-bottom: 230px; }
 .weg-knoppen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .weg-knoppen .btn { min-width: 0; padding-inline: 10px; }
 .beschrijving { white-space: pre-line; }

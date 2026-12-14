@@ -71,7 +71,7 @@
           </div>
           <ul class="beheer-fotos" id="huidige-fotos" aria-label="Huidige foto's" hidden></ul>
           <label for="fotos" id="fotos-label">Foto's (de eerste is de hoofdfoto)</label>
-          <input id="fotos" name="fotos" type="file" accept="image/*" multiple required>
+          <input id="fotos" name="fotos" type="file" accept="image/*" multiple>
           <div class="veld-paar">
             <div>
               <label for="kenteken">Kenteken</label>
@@ -115,7 +115,7 @@
           </div>
           <label for="beschrijving">Advertentietekst</label>
           <textarea id="beschrijving" name="beschrijving" rows="8"></textarea>
-          <div id="extra-velden" hidden>
+          <div id="extra-velden">
             <label class="beheer-vink"><input name="uitgelicht" type="checkbox">Uitgelicht op de homepage</label>
             <label for="uitvoering">Uitvoering</label>
             <input id="uitvoering" name="uitvoering" autocomplete="off">
@@ -140,10 +140,12 @@
             <label for="opties">Uitrusting (één per regel)</label>
             <textarea id="opties" name="opties" rows="6"></textarea>
           </div>
-          <div class="opslagbalk">
+          <div class="opslagbalk" id="opslagbalk">
             <p id="opslag-melding" role="status"></p>
+            <p id="publiceer-mist" hidden></p>
             <button class="btn btn-donker" type="button" id="annuleren">Annuleren</button>
             <button class="btn btn-rood" type="submit" id="opslaan" disabled>Opslaan</button>
+            <button class="btn btn-donker" type="submit" id="concept" hidden disabled>Opslaan als concept</button>
           </div>
         </fieldset>
       </form>
@@ -173,7 +175,7 @@
       <dialog class="onderblad" id="weg-blad" aria-labelledby="weg-titel">
         <form class="onderblad-inhoud" method="dialog">
           <h2 id="weg-titel">Wijzigingen niet opgeslagen</h2>
-          <p>Ga je nu terug, dan ben je ze kwijt.</p>
+          <p id="weg-uitleg"></p>
           <div class="weg-knoppen">
             <button class="btn btn-rood">Blijven</button>
             <button class="btn btn-omlijnd" type="button" id="weggooien">Weggooien</button>
