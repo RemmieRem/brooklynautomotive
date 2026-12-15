@@ -74,7 +74,7 @@ const hoofdletters = (tekst, vanaf) => tekst.replace(/[\p{L}\d]+/gu, (woord) =>
   woord.length < vanaf || /\d/.test(woord) || /^(BMW|BYD|DS|GMC|MG)$/.test(woord)
     ? woord : woord[0] + woord.slice(1).toLowerCase());
 
-// Merk, model, bouwjaar en brandstof bij een kenteken uit RDW Open Data; null als het onbekend is.
+// Merk, model, bouwjaar, brandstof, carrosserie, kleur, deuren en vermogen bij een kenteken uit RDW Open Data; null als het onbekend is.
 async function zoekRdw(kenteken) {
   const [voertuigen, brandstoffen] = await Promise.all(["m9d7-ebf2", "8ys7-d773"].map(async (set) => {
     const antwoord = await fetch(`https://opendata.rdw.nl/resource/${set}.json?kenteken=${kenteken}`,
@@ -88,7 +88,16 @@ async function zoekRdw(kenteken) {
   let brandstof = soorten.join(" / ");
   if (soorten.includes("Waterstof")) brandstof = "Waterstof";
   else if (soorten.includes("Elektriciteit")) brandstof = soorten.length > 1 ? "Hybride" : "Elektrisch";
+  // Vermogen: kW van de verbrandingsmotor, anders het elektrische vermogen; 1 kW = 1,36 pk.
+  const kw = (naam) => brandstoffen.map((b) => parseFloat(b[naam])).find((n) => n > 0);
+  const vermogen = kw("nettomaximumvermogen") ?? kw("netto_max_vermogen_elektrisch");
+  const { inrichting = "", eerste_kleur: kleur = "", aantal_deuren: deuren = "" } = voertuigen[0];
   return {
+    hybride: brandstof === "Hybride",
+    carrosserie: hoofdletters(inrichting.toUpperCase(), 4),
+    kleur: hoofdletters(kleur, 0),
+    deuren: /^\d$/.test(deuren) ? deuren : "",
+    vermogen_pk: vermogen ? String(Math.round(vermogen * 1.36)) : "",
     merk: hoofdletters(merk, 2),
     // Soms staat het merk ook voor de modelnaam.
     model: hoofdletters(handelsbenaming.startsWith(`${merk} `) ? handelsbenaming.slice(merk.length + 1) : handelsbenaming, 4),
@@ -109,14 +118,17 @@ async function vulIn() {
   let tekst = "Kenteken niet gevonden bij de RDW. Vul de gegevens zelf in.";
   try {
     if (kenteken.length === 6) gegevens = await zoekRdw(kenteken);
-    if (gegevens) tekst = "Gegevens ingevuld vanuit de RDW. Controleer ze en pas ze zo nodig aan.";
+    if (gegevens) {
+      tekst = "Gegevens ingevuld vanuit de RDW. Controleer ze en pas ze zo nodig aan.";
+      if (gegevens.hybride) tekst += " Bij een hybride: controleer het vermogen.";
+    }
   } catch (fout) {
     console.warn(fout);
     tekst = "De RDW is nu niet bereikbaar. Vul de gegevens zelf in.";
   }
   // Intussen een ander kenteken ingevuld, of het formulier leeggemaakt: dit antwoord telt niet meer.
   if (bewerkt || schoon() !== kenteken) return;
-  for (const naam of ["merk", "model", "bouwjaar", "brandstof"]) {
+  for (const naam of ["merk", "model", "bouwjaar", "brandstof", "carrosserie", "kleur", "deuren", "vermogen_pk"]) {
     const veld = autoFormulier.elements[naam];
     // Wat van een vorig kenteken kwam en niet is aangepast, mag niet blijven staan.
     if (gegevens?.[naam]) veld.value = gegevens[naam];

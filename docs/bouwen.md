@@ -20,6 +20,7 @@
 ## RDW Open Data (geen sleutel nodig)
 - Voertuig: `https://opendata.rdw.nl/resource/m9d7-ebf2.json?kenteken=<KENTEKEN>` (hoofdletters, zonder streepjes).
 - Brandstof staat in een aparte dataset: `https://opendata.rdw.nl/resource/8ys7-d773.json?kenteken=<KENTEKEN>`.
+- Voertuig levert ook `inrichting` (carrosserie), `eerste_kleur` en `aantal_deuren`; de brandstofdataset levert `nettomaximumvermogen` (kW, anders `netto_max_vermogen_elektrisch`). Pk = kW x 1,36, afgerond. Ontbrekende velden zijn normaal en geen fout; bij hybrides moet het vermogen gecontroleerd worden.
 - Kilometerstand en transmissie levert de RDW niet; die vult de eigenaar zelf in.
 
 ## Supabase
