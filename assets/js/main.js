@@ -218,7 +218,7 @@ function autoKaart(auto) {
   const url = detailUrl(auto);
   const label =
     verkocht ? lintVerkocht()
-    : auto.status === "gereserveerd" ? '<span class="auto-badge gereserveerd">Gereserveerd</span>'
+    : auto.status === "gereserveerd" ? lintVerkocht("", "gereserveerd")
     : "";
 
   return `
@@ -253,8 +253,9 @@ function autoKaart(auto) {
     </article>`;
 }
 
-function lintVerkocht(extraKlasse = "") {
-  return `<div class="lint-verkocht ${extraKlasse}"><span>Verkocht</span></div>`;
+function lintVerkocht(extraKlasse = "", status = "verkocht") {
+  const gereserveerd = status === "gereserveerd";
+  return `<div class="lint-verkocht ${gereserveerd ? "gereserveerd " : ""}${extraKlasse}"><span>${gereserveerd ? "Gereserveerd" : "Verkocht"}</span></div>`;
 }
 
 // Klik ergens op de kaart = naar de detailpagina (behalve op de fotopijltjes en links)
@@ -506,7 +507,7 @@ function detailHtml(auto) {
     <div class="detail-grid">
       <div>
         <div class="galerij detail-galerij" data-galerij>
-          ${verkocht ? lintVerkocht("groot") : auto.status === "gereserveerd" ? '<span class="auto-badge gereserveerd">Gereserveerd</span>' : ""}
+          ${verkocht ? lintVerkocht("groot") : auto.status === "gereserveerd" ? lintVerkocht("groot", "gereserveerd") : ""}
           <div class="galerij-track" tabindex="0" aria-label="Foto's van de ${esc(titel)}">
             ${fotos.map((f, i) => `<img src="${esc(f.src)}" alt="${esc(f.alt || titel)}" loading="${i === 0 ? "eager" : "lazy"}" decoding="async" width="1200" height="800">`).join("")}
           </div>
