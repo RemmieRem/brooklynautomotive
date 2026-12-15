@@ -7,6 +7,11 @@
 - GitHub Pages publiceert `main` direct op https://remmierem.github.io/brooklynautomotive/ (met `noindex`).
 
 ## Open werk
+Ronde 3 (feedback na ronde 2), allemaal `model:sonnet`:
+- #21 Sessie-timeout na een uur, #22 pijltje bij status in het aanbod, #23 statusbalk in dezelfde stijl, #24 rood sterretje bij verplichte velden, #25 Gereserveerd-lint op de plek van Verkocht, #26 RDW vult meer velden in
+- #27 Google-reviews: idee, wacht op bedrijfsgegevens en account van de eigenaar
+
+Eerder:
 - #3 Echte gegevens invullen (`model:haiku`): wacht op de eigenaar.
 - #11 Livegang (`model:sonnet`): na #3.
 
@@ -23,4 +28,4 @@
 - Op het bord onder Workflows "Auto-add to project" en "Item closed" aanzetten.
 
 ## Volgende stap
-Verwerk de testfeedback van de telefoon. Daarna #3 zodra de gegevens binnen zijn.
+Bouw #21 t/m #26. Daarna #3 zodra de gegevens binnen zijn.
