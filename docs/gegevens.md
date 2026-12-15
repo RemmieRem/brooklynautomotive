@@ -6,8 +6,8 @@ Zet eigen foto's in `assets/img/eigen/`.
 | Gegeven | Invullen |
 |---|---|
 | Naam eigenaar | Damian Milbou |
-| Telefoonnummer | +31 6 82606122 (nog bevestigen: ook het nummer voor klanten?) |
-| WhatsApp-nummer | nog bevestigen, waarschijnlijk 31682606122 |
+| Telefoonnummer | bedrijfsnummer volgt (het privénummer komt niet op de site) |
+| WhatsApp-nummer | volgt, vermoedelijk hetzelfde als het bedrijfsnummer |
 | Straat en huisnummer | Parallelweg 4 |
 | Postcode | 3621 NS Breukelen |
 | E-mailadres | info@brooklynautomotive.nl |
