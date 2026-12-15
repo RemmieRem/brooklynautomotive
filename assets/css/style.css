@@ -565,18 +565,19 @@ body.menu-open { overflow: hidden; }
 .geen-foto { display: grid; place-items: center; background: var(--kaart-2); color: var(--tekst-zacht); font-size: .8rem; }
 .beheer-kaart-info { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
 .kentekenplaat { background: var(--ster); color: var(--zwart); padding: 0 8px; border-radius: 4px; font-weight: 600; letter-spacing: .04em; }
-.status-label { align-self: flex-end; margin-top: auto; border: 1px solid; border-radius: 99px; padding: 0 10px; font-size: .8rem; font-weight: 600; }
+.status-label { display: inline-flex; align-items: center; gap: 6px; align-self: flex-end; margin-top: auto; border: 1px solid; border-radius: 99px; padding: 0 10px; font-size: .8rem; font-weight: 600; }
 .status-beschikbaar { color: var(--groen); }
 .status-gereserveerd { color: var(--oranje); }
 .status-verkocht { color: var(--rood-tekst); }
 .status-concept { color: var(--logo-grijs); }
 .status-gearchiveerd { color: var(--tekst-zacht); }
+.status-pijl { width: 6px; height: 6px; margin-top: -3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); flex: none; }
 /* Statusknop: ligt rechtsonder op de kaart, met een tikdoel van 44 px rond het label. */
 .beheer-lijst li { position: relative; display: grid; }
 .beheer-kaart-info { padding-bottom: 30px; }
 .status-knop {
   position: absolute; right: 3px; bottom: 3px; display: flex; align-items: flex-end; justify-content: flex-end;
-  min-width: 88px; min-height: 44px; padding: 0 8px 8px; border: 0; background: none; font: inherit; line-height: 1.4; cursor: pointer;
+  min-width: 100px; min-height: 44px; padding: 0 8px 8px; border: 0; background: none; font: inherit; line-height: 1.4; cursor: pointer;
 }
 /* Onderblad */
 .onderblad {

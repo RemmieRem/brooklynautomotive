@@ -498,8 +498,9 @@ function kaart(auto) {
   if (auto.kilometerstand != null) regel(`${getal.format(auto.kilometerstand)} km`);
   // Het statuslabel is een eigen knop naast de link: een knop in een link mag niet.
   const statusKnop = maak("button", { type: "button", className: "status-knop",
-    ariaLabel: `Status van ${naamVan(auto)}: ${STATUSSEN[auto.status]}. Wijzigen` },
-  maak("span", { className: `status-label status-${auto.status}`, textContent: STATUSSEN[auto.status] }));
+    ariaLabel: `Status wijzigen: ${STATUSSEN[auto.status]}` },
+  maak("span", { className: `status-label status-${auto.status}` }, STATUSSEN[auto.status],
+    maak("span", { className: "status-pijl", ariaHidden: "true" })));
   statusKnop.dataset.id = auto.id;
   return maak("li", {}, maak("a", {
     className: `beheer-kaart${auto.status === "concept" ? " is-concept" : ""}`,
