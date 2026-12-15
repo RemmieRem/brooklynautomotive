@@ -5,15 +5,19 @@ Zet eigen foto's in `assets/img/eigen/`.
 
 | Gegeven | Invullen |
 |---|---|
-| Naam eigenaar | |
-| Telefoonnummer | |
-| WhatsApp-nummer | |
-| Straat en huisnummer | |
-| Postcode | |
-| E-mailadres | |
-| KvK-nummer | |
-| Openingstijden ma t/m vr | |
-| Openingstijden zaterdag | |
-| Link naar Google-reviews | |
-| Pechhulp: tijden | |
-| Pechhulp: regio | |
+| Naam eigenaar | Damian Milbou |
+| Telefoonnummer | +31 6 82606122 (nog bevestigen: ook het nummer voor klanten?) |
+| WhatsApp-nummer | nog bevestigen, waarschijnlijk 31682606122 |
+| Straat en huisnummer | Parallelweg 4 |
+| Postcode | 3621 NS Breukelen |
+| E-mailadres | info@brooklynautomotive.nl |
+| KvK-nummer | 95796312 |
+| Btw-nummer | nog op te vragen |
+| Naam bij de KvK | nog op te vragen |
+| Openingstijden ma t/m vr | 08:00–18:00 |
+| Openingstijden zaterdag | 08:00–18:00 |
+| Openingstijden zondag | gesloten |
+| Link naar Google-reviews | Google Maps-pagina van Brooklyn Automotive, Parallelweg 4 (kenmerk `0x47c671e7e9942655:0xba941fe125d80995`) |
+| Pechhulp: tijden | nog op te vragen |
+| Pechhulp: regio | nog op te vragen |
+| Eigen foto's | nog op te vragen, met toestemming |
