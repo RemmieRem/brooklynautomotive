@@ -31,6 +31,12 @@ const menuPaneel = document.getElementById("advertentie-paneel");
 const archiveerKnop = document.getElementById("archiveren");
 const wegBlad = document.getElementById("weg-blad");
 
+// Uitloggen na zoveel tijd zonder aanraking, toetsaanslag of scrol (voor testen tijdelijk op 1 minuut, niet committen).
+const INACTIEF_MS = 60 * 60 * 1000;
+const WAARSCHUWING_MS = 5 * 60 * 1000; // zo lang van tevoren waarschuwen bij niet-opgeslagen wijzigingen
+const ACTIVITEIT_SLEUTEL = "beheer-laatste-activiteit"; // gedeeld tussen tabbladen
+const UITGELOGD_TEKST = "Je bent uitgelogd na een uur zonder activiteit";
+
 const STATUSSEN = { concept: "Concept", beschikbaar: "Beschikbaar", gereserveerd: "Gereserveerd", verkocht: "Verkocht", gearchiveerd: "Gearchiveerd" };
 // Keuzes in het onderblad. "Publiek" betekent dat bezoekers de auto zien.
 const STATUSKEUZES = [
@@ -560,6 +566,7 @@ let toastTimer;
 function verbergToast() {
   clearTimeout(toastTimer);
   toast.hidden = true;
+  delete toast.dataset.inactief;
 }
 
 // Met `ongedaan` erbij de knop "Ongedaan maken".
@@ -568,6 +575,7 @@ function toonToast(tekst, ongedaan) {
   toast.hidden = false;
   toastTekst.textContent = tekst;
   toastKnop.hidden = !ongedaan;
+  toastKnop.textContent = "Ongedaan maken";
   toastKnop.onclick = ongedaan ?? null;
   toastTimer = setTimeout(verbergToast, 8000);
 }
@@ -635,6 +643,7 @@ async function start() {
     }
     formulier.reset();
     wisHash();
+    registreer();
     toon(data.user);
     laadAanbod(db);
   });
@@ -882,9 +891,61 @@ async function start() {
     else uitloggen();
   });
 
+  // Uitloggen na een uur zonder activiteit. Het tijdstip van de laatste activiteit staat in
+  // localStorage, zodat tabbladen het delen en een slapende telefoon het bij terugkomst nog weet.
+  let uitloggenBezig = false;
+  let laatstGeschreven = 0;
+  const laatsteActiviteit = () => {
+    try { return Number(localStorage.getItem(ACTIVITEIT_SLEUTEL)) || 0; } catch { return 0; }
+  };
+  const registreer = () => {
+    laatstGeschreven = Date.now();
+    try { localStorage.setItem(ACTIVITEIT_SLEUTEL, String(laatstGeschreven)); } catch { /* geen opslag: dan telt alleen dit tabblad */ }
+  };
+  const verlopen = () => Date.now() - laatsteActiviteit() >= INACTIEF_MS;
+  const uitloggenInactief = async () => {
+    if (uitloggenBezig) return;
+    // Midden in opslaan niet afbreken: de volgende controle probeert het opnieuw.
+    if (formulierBezig() || aanbod.inert) return;
+    uitloggenBezig = true;
+    const verloren = gewijzigd();
+    await uitloggen();
+    uitloggenBezig = false;
+    if (!ingelogd) meld(verloren ? `${UITGELOGD_TEKST}. Niet-opgeslagen wijzigingen zijn verloren.` : UITGELOGD_TEKST);
+  };
+  const controleerInactief = () => {
+    if (!ingelogd) return;
+    const over = INACTIEF_MS - (Date.now() - laatsteActiviteit());
+    if (over <= 0) uitloggenInactief();
+    else if (over <= WAARSCHUWING_MS && gewijzigd() && toast.dataset.inactief !== "ja") {
+      toonToast("Je wordt over enkele minuten uitgelogd. Niet-opgeslagen wijzigingen gaan dan verloren.", () => {
+        registreer();
+        verbergToast();
+      });
+      toastKnop.textContent = "Ik ben er nog";
+      clearTimeout(toastTimer); // blijft staan tot er iets gebeurt
+      toast.dataset.inactief = "ja";
+    }
+  };
+  const bijActiviteit = (e) => {
+    if (!ingelogd) return;
+    if (verlopen()) { controleerInactief(); return; }
+    // Het aantikken van "Ik ben er nog" regelt de knop zelf.
+    if (toast.dataset.inactief === "ja" && !toast.contains(e.target)) verbergToast();
+    if (Date.now() - laatstGeschreven > 1000) registreer();
+  };
+  for (const naam of ["pointerdown", "keydown", "scroll", "wheel", "touchstart", "input"]) {
+    document.addEventListener(naam, bijActiviteit, { capture: true, passive: true });
+  }
+  setInterval(controleerInactief, 10000);
+  document.addEventListener("visibilitychange", controleerInactief);
+  window.addEventListener("pageshow", controleerInactief);
+
   // Ook als de sessie verloopt of in een ander tabblad wordt uitgelogd.
   db.auth.onAuthStateChange((gebeurtenis) => {
-    if (gebeurtenis === "SIGNED_OUT") toon(null);
+    if (gebeurtenis !== "SIGNED_OUT") return;
+    toon(null);
+    if (!uitloggenBezig && verlopen()) meld(UITGELOGD_TEKST);
   });
 
   // getUser vraagt de server of de opgeslagen sessie echt is; zonder sessie is er geen verzoek.
@@ -892,6 +953,12 @@ async function start() {
   meld("");
   toon(data.user);
   if (!data.user) return;
+  // Sessie van voor deze controle: de teller begint nu.
+  if (!laatsteActiviteit()) registreer();
+  if (verlopen()) {
+    await uitloggenInactief();
+    return;
+  }
   await laadAanbod(db);
   toonWeergave(); // na verversen op een advertentie
 }
