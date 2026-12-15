@@ -649,8 +649,13 @@ html:has(#auto-formulier.toont-fotos) { scroll-behavior: auto; }
 .opslagbalk .btn:disabled { background: var(--kaart-2); color: var(--tekst-dim); box-shadow: none; transform: none; cursor: default; }
 body:has(#auto-formulier:not([hidden])) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 /* Nieuwe advertentie: drie knoppen, met erboven wat er nog ontbreekt. */
-.beheer .ontbreekt::after { content: " (nog nodig)"; color: var(--oranje); }
-#publiceer-mist { grid-column: 1 / -1; order: -2; margin: 0; color: var(--oranje); font-size: .85rem; line-height: 1.35; }
+.verplicht { color: var(--rood-tekst); font-weight: 700; }
+.verplicht-uitleg { margin: 14px 0 0; color: var(--tekst-zacht); font-size: .85rem; }
+.verplicht-uitleg span { color: var(--rood-tekst); font-weight: 700; }
+.veld-fout { border-color: var(--rood-tekst) !important; box-shadow: 0 0 0 1px var(--rood-tekst); }
+.veld-melding { margin: 4px 0 0; color: var(--rood-tekst); font-size: .85rem; font-weight: 600; }
+.veld-melding[hidden] { display: none; }
+#publiceer-mist { grid-column: 1 / -1; order: -2; margin: 0; color: var(--tekst-zacht); font-size: .85rem; line-height: 1.35; }
 .opslagbalk [hidden] { display: none; }
 .is-nieuw #opslag-melding { order: -3; }
 .is-nieuw #opslaan { grid-column: 1 / -1; order: -1; }

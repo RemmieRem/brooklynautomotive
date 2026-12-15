@@ -148,11 +148,44 @@ function werkOpslaanBij() {
   conceptKnop.disabled = !waarde("kenteken").trim();
   publiceerMist.hidden = !mist.length;
   publiceerMist.textContent = mist.length ? `Nog nodig voor publiceren: ${mist.join(", ")}.` : "";
-  for (const naam of VERPLICHT) autoFormulier.elements[naam].labels[0].classList.toggle("ontbreekt", mist.includes(naam));
-  document.getElementById("fotos-label").classList.toggle("ontbreekt", mist.includes("foto"));
 }
 
+// Een ontbrekend of ongeldig veld krijgt een rode rand en een tekst, zodat het niet alleen aan kleur hangt.
+function toonVeldFout(veld, tekst) {
+  const eerste = !autoFormulier.querySelector(".veld-fout");
+  veld.classList.add("veld-fout");
+  veld.setAttribute("aria-invalid", "true");
+  let melding = document.getElementById(`fout-${veld.id}`);
+  if (!melding) {
+    melding = maak("p", { id: `fout-${veld.id}`, className: "veld-melding" });
+    veld.after(melding);
+  }
+  melding.textContent = tekst;
+  veld.setAttribute("aria-describedby", melding.id);
+  if (eerste) veld.focus();
+}
+function wisVeldFout(veld) {
+  veld.classList.remove("veld-fout");
+  veld.removeAttribute("aria-invalid");
+  veld.removeAttribute("aria-describedby");
+  document.getElementById(`fout-${veld.id}`)?.remove();
+}
+const fotosFout = document.getElementById("fotos-fout");
+function wisFouten() {
+  autoFormulier.querySelectorAll(".veld-fout").forEach(wisVeldFout);
+  fotosFout.hidden = true;
+}
+autoFormulier.addEventListener("invalid", (e) => {
+  e.preventDefault();
+  const veld = e.target;
+  toonVeldFout(veld, veld.validity.valueMissing ? "Vul dit veld in." : (veld.title || "Deze waarde klopt niet."));
+}, true);
+autoFormulier.addEventListener("input", (e) => {
+  if (e.target.classList?.contains("veld-fout")) wisVeldFout(e.target);
+});
+
 function legVast() {
+  wisFouten();
   schoneStand = stand();
   werkOpslaanBij();
 }
@@ -818,10 +851,13 @@ async function start() {
     }
     // `required` laat ook alleen spaties door.
     if (publiek && VERPLICHT.some((naam) => !tekst(naam))) {
+      for (const naam of VERPLICHT) if (!tekst(naam)) toonVeldFout(autoFormulier.elements[naam], "Vul dit veld in.");
       opslagMelding.textContent = "Vul kenteken, merk, model, bouwjaar, kilometerstand, transmissie en prijs in.";
       return;
     }
     if (publiek && !gekozenFotos.length) {
+      fotosFout.textContent = "Voeg minstens één foto toe.";
+      fotosFout.hidden = false;
       opslagMelding.textContent = "Een auto heeft minstens één foto nodig.";
       return;
     }
