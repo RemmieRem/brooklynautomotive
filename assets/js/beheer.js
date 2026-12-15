@@ -707,7 +707,7 @@ async function start() {
   autoFormulier.addEventListener("change", werkOpslaanBij);
 
   const wijzigStatus = (auto, status) => bewaarStatus(db, auto, statusVelden(auto, status));
-  document.getElementById("status-wijzigen").addEventListener("click", () => {
+  document.getElementById("statusbalk").addEventListener("click", () => {
     const auto = bewerkt;
     openStatusBlad(auto, (status) => wijzigStatus(auto, status));
   });
